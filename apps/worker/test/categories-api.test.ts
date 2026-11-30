@@ -327,7 +327,7 @@ describe("names with no letters", () => {
 
   it("line breaks and separators are stored as one space, not refused", async () => {
     const o = await owner();
-    const p = await publish(o.auth, { category: "acme site\nweb" });
+    const p = await publish(o.auth, { category: "acme\u2028site\nweb" });
     expect(p.res.status).toBe(201);
     expect(p.body.category).toBe("acme site web");
   });
