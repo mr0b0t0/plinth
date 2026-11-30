@@ -334,7 +334,7 @@ describe("slides on the content host", () => {
   });
 
   it("keeps hostile Markdown inside the data block", async () => {
-    const evil = "# x\n\n</script><script>alert(1)</script><!--  \n";
+    const evil = "# x\n\n</script><script>alert(1)</script><!-- \u2028\n";
     const { get } = await opened({ content: evil, assets: undefined });
     const html = await (await get("/")).text();
     expect(html.match(/<script/gi)?.length).toBe(2);

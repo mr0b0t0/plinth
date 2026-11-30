@@ -50,8 +50,8 @@ describe("categoryProblem", () => {
       "acme​site", // zero-width space (Cf)
       "acme\nsite", // line feed (Cc)
       "acme\u0000site", // NUL (Cc)
-      "acme site", // line separator (Zl)
-      "acme site", // paragraph separator (Zp)
+      "acme\u2028site", // line separator (Zl)
+      "acme\u2029site", // paragraph separator (Zp)
       "﻿acme", // byte order mark (Cf)
     ]) {
       expect(categoryProblem(bad), JSON.stringify(bad)).not.toBeNull();
