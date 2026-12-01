@@ -21,6 +21,9 @@ Add a line under **Unreleased** in the pull request that makes a change people w
   scrolls instead of squashing, a paragraph keeps its line breaks where the page had them, a code
   block keeps scrolling instead of wrapping, and a tight list keeps its spacing, in docs, slides
   and design systems.
+- **`plinth start` links to the source.** The first time it starts an instance in a terminal, the
+  CLI prints one line pointing to the GitHub repository. It is not shown again, in CI, or when
+  output goes to a pipe or a file.
 
 ## 0.8.0 (2026-11-23)
 
