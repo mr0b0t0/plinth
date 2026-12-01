@@ -26,6 +26,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { claudeCodeConnectText } from "./client/connect.mjs";
 import { clientCommandOf, main as clientMain, clientUsage } from "./client/main.mjs";
+import { showGithubNote } from "./github-note.mjs";
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runtimeDir = path.join(pkgDir, "runtime");
@@ -281,7 +282,10 @@ try {
     await instance.setupInstance(opts, runtime);
     console.log(`\nConnect your agents: ${cli(`connect${selector(opts)}`)}`);
   } else if (command === "start") {
-    process.exit(await instance.startInstance(opts, runtime));
+    const home = instance.resolveHome(opts.home);
+    process.exit(
+      await instance.startInstance(opts, { ...runtime, started: () => showGithubNote(home) }),
+    );
   } else if (command === "deploy") {
     const r = await deploy.deployToCloudflare(opts, runtime);
     if (opts["dry-run"])

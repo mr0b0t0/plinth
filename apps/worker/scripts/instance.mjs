@@ -12,6 +12,8 @@
 //   startCommand,  // (name, home) => the command that starts this instance, for messages
 //   ensureBuilt,   // optional () => void, run before start (the repo builds the web app once)
 //   label,         // prefix for messages, e.g. "setup" or "plinth"
+//   started,       // optional () => void, run once start has printed the app's address (the npm
+//                  // CLI prints a one-time line there; see packages/cli/bin/github-note.mjs)
 // }
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -456,6 +458,11 @@ export async function startInstance(raw, runtime) {
       ? `> Open ${inst.appOrigin} (this computer only). Sign-in codes appear in this terminal.`
       : `> Open ${inst.appOrigin}`,
   );
+  try {
+    runtime.started?.();
+  } catch {
+    // Optional output only: it never stops the instance.
+  }
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => stopAll(0));
   return exited;
 }
