@@ -153,6 +153,19 @@ function onlyOwnCommands(after) {
   }
 }
 
+describe("action.yml", () => {
+  // GitHub evaluates ${{ }} in an action's metadata when it loads the action, descriptions
+  // included, and refuses to load it when the expression names a context it lacks there (such as
+  // secrets). Every workflow using the Action then fails at "Set up job".
+  it("has no expressions in descriptions", () => {
+    const text = readFileSync(path.join(root, "publish", "action.yml"), "utf8");
+    const offending = text
+      .split("\n")
+      .filter((line) => /^\s*description:/.test(line) && line.includes("${{"));
+    assert.deepEqual(offending, []);
+  });
+});
+
 describe("the GitHub Action", () => {
   it("first run without id: a new artifact, version 1, and the hint to add id", async () => {
     const dir = build({ "index.html": "<!doctype html><title>Coverage</title><p>1</p>" });

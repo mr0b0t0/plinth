@@ -6,7 +6,7 @@ branding:
   color: gray-dark
 inputs:
   token:
-    description: "A Plinth personal access token, ideally one limited to the artifact. Pass a secret: ${{ secrets.PLINTH_TOKEN }}"
+    description: "A Plinth personal access token, ideally one limited to the artifact. Pass it from a repository secret, such as PLINTH_TOKEN"
     required: true
   path:
     description: A build folder with the artifact's source at its top (index.html, content.md for a document, slides.md for a deck, system.json to update a design system), or one .html or .md file
