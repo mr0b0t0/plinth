@@ -1,5 +1,5 @@
 import type { ViewArtifact, ViewGate } from "@plinth/shared";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiError, CONFIG, json, ME, stubApi } from "../components/viewer/test-utils.ts";
@@ -81,10 +81,50 @@ describe("ArtifactPage", () => {
     expect(screen.getByRole("link", { name: "Report this artifact" }).getAttribute("href")).toBe(
       "/a/garden-plan/report",
     );
-    expect(screen.getByRole("contentinfo").textContent).toContain("Hosted on Plinth");
-    const source = screen.getByRole("link", { name: "open source" });
+    // Signed out: the banner's "Plinth" is the link to the project's source.
+    const source = await screen.findByRole("link", { name: "Plinth" });
+    expect(screen.getByRole("contentinfo").textContent).toContain("Published with Plinth");
+    expect(source.getAttribute("href")).toBe("https://github.com/mr0b0t0/plinth");
+    expect(source.getAttribute("target")).toBe("_blank");
+    expect(source.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.queryByRole("link", { name: "open source" })).toBeNull();
+  });
+
+  it("keeps the signed-in banner: Plinth goes to their artifacts, open source beside it", async () => {
+    stubApi({
+      me: ME,
+      handle: (c) => (c.path.startsWith("/view/") ? json(okGate()) : undefined),
+    });
+    const ArtifactPage = await loadPage();
+    render(<ArtifactPage params={{ slug: "garden-plan" }} />);
+    await screen.findByTitle("Garden plan, version 3");
+    const banner = screen.getByRole("contentinfo");
+    await waitFor(() => expect(banner.textContent).toContain("Hosted on Plinth"));
+    expect(banner.textContent).not.toContain("Published with");
+    const links = within(banner).getAllByRole("link");
+    expect(links.find((l) => l.textContent === "Plinth")?.getAttribute("href")).toBe("/");
+    const source = within(banner).getByRole("link", { name: "open source" });
     expect(source.getAttribute("href")).toBe("https://github.com/mr0b0t0/plinth");
     expect(source.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("keeps Hosted on Plinth for signed-out viewers when the operator turned the source link off", async () => {
+    stubApi({
+      config: { ...CONFIG, source_url: null },
+      handle: (c) => (c.path.startsWith("/view/") ? json(okGate()) : undefined),
+    });
+    const ArtifactPage = await loadPage();
+    render(<ArtifactPage params={{ slug: "garden-plan" }} />);
+    await screen.findByTitle("Garden plan, version 3");
+    const banner = screen.getByRole("contentinfo");
+    expect(banner.textContent).toContain("Hosted on Plinth");
+    expect(banner.textContent).not.toContain("Published with");
+    expect(within(banner).queryByRole("link", { name: "open source" })).toBeNull();
+    expect(
+      within(banner)
+        .getAllByRole("link")
+        .some((l) => l.getAttribute("href")?.startsWith("http")),
+    ).toBe(false);
   });
 
   it("leaves the source link out when the operator turned it off", async () => {

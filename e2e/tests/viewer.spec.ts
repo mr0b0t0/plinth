@@ -120,10 +120,11 @@ test.describe("artifact page", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Quarterly garden plan" }),
     ).toBeVisible();
-    // The banner names the platform and carries a report link on every artifact page.
+    // The banner names the platform and carries a report link on every artifact page. A
+    // signed-out viewer's "Plinth" links to the project's source.
     const banner = page.getByRole("contentinfo");
-    await expect(banner).toContainText("Hosted on Plinth");
-    await expect(banner.getByRole("link", { name: "open source" })).toHaveAttribute(
+    await expect(banner).toContainText("Published with Plinth");
+    await expect(banner.getByRole("link", { name: "Plinth", exact: true })).toHaveAttribute(
       "href",
       "https://github.com/mr0b0t0/plinth",
     );

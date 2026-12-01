@@ -3,7 +3,9 @@
 // Present for a deck), the artifact in a sandboxed frame filling the rest,
 // an optional comments panel, and a one-line banner naming the platform with a report link
 // (required on every artifact page) and, unless the operator turned it off (SHOW_SOURCE_LINK), a
-// link to Plinth's source. The banner is app chrome: nothing is ever added to the artifact itself.
+// link to Plinth's source: "Hosted on Plinth, open source" when signed in, "Published with Plinth"
+// (Plinth linking to the source) when signed out. The banner is app chrome: nothing is ever added
+// to the artifact itself.
 //
 // The ⋯ menu, the controls on the right of the bar, the save status and the strip under the bar
 // are item lists (stageItems.tsx): this component holds the state and hands every item one
@@ -142,6 +144,10 @@ export function ViewerStage({
   update: updateHandlers,
 }: ViewerStageProps) {
   const { me, config, loading: sessionLoading, failed: sessionFailed } = useSession();
+  // Known to be signed out (not still loading, not a failed load): the banner's "Plinth" then
+  // links to the source repository, where a visitor can find the project. Signed-in people keep
+  // the link to their artifacts.
+  const signedOut = !sessionLoading && !sessionFailed && me === null;
   const [theme, setTheme] = useTheme();
   const [shareOpen, setShareOpen] = useState(false);
   // The STAGE_DIALOGS entry open now, by id (Board settings), or null.
@@ -479,17 +485,26 @@ export function ViewerStage({
           </div>
         </main>
         <footer className="pl-viewer__banner">
-          <span>
-            Hosted on <Link to={APP_ROUTES.home}>Plinth</Link>
-            {config?.source_url && (
-              <>
-                {", "}
-                <a href={config.source_url} target="_blank" rel="noopener noreferrer">
-                  open source
-                </a>
-              </>
-            )}
-          </span>
+          {signedOut && config?.source_url ? (
+            <span>
+              Published with{" "}
+              <a href={config.source_url} target="_blank" rel="noopener noreferrer">
+                Plinth
+              </a>
+            </span>
+          ) : (
+            <span>
+              Hosted on <Link to={APP_ROUTES.home}>Plinth</Link>
+              {config?.source_url && (
+                <>
+                  {", "}
+                  <a href={config.source_url} target="_blank" rel="noopener noreferrer">
+                    open source
+                  </a>
+                </>
+              )}
+            </span>
+          )}
           <span aria-hidden="true">·</span>
           <Link to={reportHref}>Report this artifact</Link>
           <span aria-hidden="true" className="pl-viewer__banner-wide">
