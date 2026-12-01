@@ -33,7 +33,7 @@ export const SKILL_SOURCE = `integrations/skill/${SKILL_NAME}/SKILL.md`;
 /** Plugin metadata, shared by the Claude Code and portable (Codex, ChatGPT) manifests. */
 export const PLUGIN = {
   name: "plinth",
-  version: "0.30.0",
+  version: "0.31.0",
   /**
    * SHA-256 of the sources the plugin ships (the skill and the mention watcher; see
    * scripts/plugin-sources.mjs), and the `version` it was recorded under. When they change, bump
@@ -41,7 +41,7 @@ export const PLUGIN = {
    * which records both here; it refuses while `version` still equals `skillHashVersion`.
    */
   skillHash: "6133147a2e792f01de65dd51e85d9bd191dd9a7d9b14d2bbdf08513ae7e88683",
-  skillHashVersion: "0.30.0",
+  skillHashVersion: "0.31.0",
   description:
     "Publish, update and share HTML artifacts and Markdown documents on Plinth: the Plinth MCP server plus a skill with its publishing rules",
   author: { name: "Aconite Software & Investments, Lda.", url: "https://aconite.io" },
