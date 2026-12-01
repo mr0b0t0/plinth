@@ -10,6 +10,9 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **The GitHub Action loads again.** `mr0b0t0/plinth/publish` stopped every workflow at "Set up
+  job" with `Unrecognized named-value: 'secrets'`, because an input's description held a
+  `${{ secrets.… }}` example and GitHub evaluates expressions in action metadata.
 - **Comments that mention your agent reach it on their own.** Publish an artifact and the session
   that published it watches its comments, the way Claude's own artifacts do: when someone writes
   `@claude`, `@codex` or `@agent:other`, that session wakes up, makes the change and replies. No
