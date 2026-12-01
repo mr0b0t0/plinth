@@ -8,7 +8,7 @@ comment, and your agent picks up the comments and makes the change.
 
 Works with Cursor, Codex, Claude Code and any other agent, or a plain script.
 
-![Claude Code publishes a report; a comment asks Codex for a table; Codex publishes v2 and replies; the page updates; history shows who made each version; the report is private](docs/screenshots/demo.gif)
+![Claude Code publishes a report; a comment asks Codex for a table; Codex publishes v2 and replies; the page updates; history shows who made each version; the report is private until it is shared with a teammate by email](docs/screenshots/demo.gif)
 
 <sub>Recorded on a local instance (`npx @mr0b0t0/plinth`). Claude Code published v1, the comment
 went to Codex, and Codex published v2 and replied, both through Plinth's MCP server. Nothing is
