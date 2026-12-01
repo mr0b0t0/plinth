@@ -10,6 +10,8 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+## 0.9.0 (2026-12-01)
+
 - **Comments that mention your agent reach it on their own.** Publish an artifact and the session
   that published it watches its comments, the way Claude's own artifacts do: when someone writes
   `@claude`, `@codex` or `@agent:other`, that session wakes up, makes the change and replies. No
