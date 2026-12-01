@@ -10,12 +10,6 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
-- **The GitHub Action loads again.** `mr0b0t0/plinth/publish` stopped every workflow at "Set up
-  job" with `Unrecognized named-value: 'secrets'`, because an input's description held a
-  `${{ secrets.… }}` example and GitHub evaluates expressions in action metadata.
-- **Shared pages say where they were made.** People who open an artifact without signing in see
-  "Published with Plinth" in the line under it, linking to Plinth's source on GitHub. Signed-in
-  people keep "Hosted on Plinth, open source".
 - **Comments that mention your agent reach it on their own.** Publish an artifact and the session
   that published it watches its comments, the way Claude's own artifacts do: when someone writes
   `@claude`, `@codex` or `@agent:other`, that session wakes up, makes the change and replies. No
@@ -23,6 +17,12 @@ Add a line under **Unreleased** in the pull request that makes a change people w
   tool); Codex, T3 Code, Cursor, Copilot CLI and Gemini go through the plugin's mention relay,
   approved once per computer; ChatGPT subscribes to the new `mention.created` MCP event. The
   thread shows whether a request was `sent` to a session or is `waiting`. Plugin 0.31.0.
+- **The GitHub Action loads again.** `mr0b0t0/plinth/publish` stopped every workflow at "Set up
+  job" with `Unrecognized named-value: 'secrets'`, because an input's description held a
+  `${{ secrets.… }}` example and GitHub evaluates expressions in action metadata.
+- **Shared pages say where they were made.** People who open an artifact without signing in see
+  "Published with Plinth" in the line under it, linking to Plinth's source on GitHub. Signed-in
+  people keep "Hosted on Plinth, open source".
 - **Opening a block to edit it no longer moves the page.** A wide table keeps its columns and
   scrolls instead of squashing, a paragraph keeps its line breaks where the page had them, a code
   block keeps scrolling instead of wrapping, and a tight list keeps its spacing, in docs, slides
