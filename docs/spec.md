@@ -4437,7 +4437,9 @@ options.
   visibility unlocks after email verification and a short account age. Every artifact page carries
   a "report" link and a banner naming the platform, and reported artifacts can be taken down
   quickly. The banner also links to Plinth's source repository unless the operator turns that
-  off (`SHOW_SOURCE_LINK`). It sits in the app's page around the frame, so the artifact's own
+  off (`SHOW_SOURCE_LINK`): signed in it reads "Hosted on Plinth, open source" ("Plinth" goes to
+  the app, "open source" to the repository); signed out it reads "Published with Plinth", with
+  "Plinth" linking to the repository. It sits in the app's page around the frame, so the artifact's own
   HTML is never changed. The one page without it is a deck's audience window once its presenter
   window in the same browser has paired with it: it shows the deck that person is presenting.
 - **Hosted instance paperwork.** Terms of use, a privacy notice and an acceptable use policy:
