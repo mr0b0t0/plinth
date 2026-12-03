@@ -86,6 +86,12 @@ export type DashboardView = "list" | "grid";
 
 export const VIEW_STORAGE_KEY = "plinth-dashboard-view";
 
+/**
+ * How often a visible dashboard re-reads its list, so artifacts that agents publish while it is
+ * open show up without a page reload. A tab that comes back into view re-reads at once.
+ */
+export const LIST_POLL_MS = 30_000;
+
 const SORT_LABEL: Record<Sort, string> = {
   updated: "Updated",
   created: "Created",
@@ -200,6 +206,12 @@ export function applyDefault(items: ArtifactSummary[], id: string, on: boolean):
   });
 }
 
+function errorMessage(e: unknown): string {
+  return e instanceof ApiRequestError
+    ? e.message
+    : "Could not reach Plinth. Check your connection and try again.";
+}
+
 export function sortArtifacts(items: ArtifactSummary[], sort: Sort): ArtifactSummary[] {
   const out = [...items];
   if (sort === "title") out.sort((a, b) => a.title.localeCompare(b.title));
@@ -220,6 +232,10 @@ export default function Dashboard() {
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  /** Bumped by the background refresh; unlike `reload`, it shows no spinner and keeps the list on failure. */
+  const [poll, setPoll] = useState(0);
+  const quietRef = useRef(false);
+  const inFlightRef = useRef(false);
   const [now, setNow] = useState(() => Date.now());
   const [filter, setFilter] = useState<Filter>("all");
   const [category, setCategory] = useState<CategoryFilter>(() => search.get("category"));
@@ -262,11 +278,14 @@ export default function Dashboard() {
     if (!pending) refresh().catch(() => undefined);
   }, [pending, refresh]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` re-runs the fetch (Try again)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` re-runs the fetch (Try again), `poll` re-runs it quietly
   useEffect(() => {
     if (pending) return;
+    const quiet = quietRef.current;
+    quietRef.current = false;
     const ctrl = new AbortController();
-    setBusy(true);
+    inFlightRef.current = true;
+    if (!quiet) setBusy(true);
     const path = settled ? `${API.artifacts}?query=${encodeURIComponent(settled)}` : API.artifacts;
     api<ArtifactList>(path, { signal: ctrl.signal })
       .then((res) => {
@@ -281,19 +300,42 @@ export default function Dashboard() {
       })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setList({
-          status: "error",
-          message:
-            e instanceof ApiRequestError
-              ? e.message
-              : "Could not reach Plinth. Check your connection and try again.",
-        });
+        // A failed background refresh keeps what is on screen; the next one tries again.
+        if (quiet) {
+          setList((l) =>
+            l.status === "ready" ? l : { status: "error", message: errorMessage(e) },
+          );
+          return;
+        }
+        setList({ status: "error", message: errorMessage(e) });
       })
       .finally(() => {
-        if (!ctrl.signal.aborted) setBusy(false);
+        if (ctrl.signal.aborted) return;
+        inFlightRef.current = false;
+        if (!quiet) setBusy(false);
       });
-    return () => ctrl.abort();
-  }, [settled, pending, reload]);
+    return () => {
+      inFlightRef.current = false;
+      ctrl.abort();
+    };
+  }, [settled, pending, reload, poll]);
+
+  // Pick up artifacts published elsewhere (an agent, another tab): re-read the list while the tab
+  // is visible, and at once when it becomes visible again.
+  useEffect(() => {
+    if (pending) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || inFlightRef.current) return;
+      quietRef.current = true;
+      setPoll((n) => n + 1);
+    };
+    const id = window.setInterval(refresh, LIST_POLL_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [pending]);
 
   // The owner's shares (for the review banner and the Share button), only where the instance offers
   // category sharing.
@@ -305,7 +347,7 @@ export default function Dashboard() {
       .then((r) => setShares(r.items))
       .catch(() => undefined);
     return () => ctrl.abort();
-  }, [pending, categorySharing, shareReload, reload]);
+  }, [pending, categorySharing, shareReload, reload, poll]);
 
   useEffect(() => {
     if (!focusCategoryMenu) return;

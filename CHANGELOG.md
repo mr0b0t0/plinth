@@ -10,6 +10,10 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **The dashboard shows new artifacts without a reload.** It re-reads the list every 30 s while
+  its tab is visible, and at once when you switch back to it, so pages your agent publishes show
+  up on their own.
+
 ## 0.9.0 (2026-12-01)
 
 - **Comments that mention your agent reach it on their own.** Publish an artifact and the session
