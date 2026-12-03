@@ -399,3 +399,66 @@ describe("Dashboard categories", () => {
     expect(screen.queryByText("Category removed")).toBeNull();
   });
 });
+
+describe("Dashboard background refresh", () => {
+  const showTab = () => document.dispatchEvent(new Event("visibilitychange"));
+
+  it("shows an artifact published elsewhere when the tab comes back into view", async () => {
+    const f = fixture();
+    const { state } = backend(f.items, f.categories);
+    const Dashboard = await loadPage();
+    render(<Dashboard />);
+    await screen.findByText("Acme report");
+    expect(screen.queryByText("New from an agent")).toBeNull();
+
+    state.items = [art({ title: "New from an agent", category: "Acme site" }), ...state.items];
+    showTab();
+    expect(await screen.findByText("New from an agent")).toBeTruthy();
+  });
+
+  it("re-reads the list on its own while the tab stays visible", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const f = fixture();
+      const { state } = backend(f.items, f.categories);
+      const Dashboard = await loadPage();
+      render(<Dashboard />);
+      await screen.findByText("Acme report");
+
+      state.items = [art({ title: "Polled in" }), ...state.items];
+      const { LIST_POLL_MS } = await import("./Dashboard.tsx");
+      await vi.advanceTimersByTimeAsync(LIST_POLL_MS);
+      expect(await screen.findByText("Polled in")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the list when a background refresh fails", async () => {
+    const f = fixture();
+    let fail = false;
+    const { calls } = stubApi({
+      me: ME,
+      handle: (c) => {
+        if (c.method === "GET" && c.path.startsWith("/artifacts")) {
+          return fail
+            ? apiError(500, "internal", "Something broke")
+            : json({ items: f.items, categories: f.categories });
+        }
+        return undefined;
+      },
+    });
+    const Dashboard = await loadPage();
+    render(<Dashboard />);
+    await screen.findByText("Acme report");
+
+    const reads = () => calls.filter((c) => c.path.startsWith("/artifacts")).length;
+    const before = reads();
+    fail = true;
+    showTab();
+    await waitFor(() => expect(reads()).toBe(before + 1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Could not load your artifacts")).toBeNull();
+    expect(screen.getByText("Acme report")).toBeTruthy();
+  });
+});
