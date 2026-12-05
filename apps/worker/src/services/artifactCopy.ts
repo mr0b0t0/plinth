@@ -15,11 +15,11 @@
 // - Nothing else comes along: no comments, sharing, history, stats, live draft or shared data. A
 //   whiteboard's blocks and arrows, which every viewer of the board reads on the page, are its
 //   content, so they become the copy's starting board.
-// - Each copied file records where it came from (copied_from), as copy_files does; a file the
-//   source itself copied keeps its first record.
+// - The copy's files are its own, as the source's were: a file the source had copied from another
+//   artifact keeps that copied_from record, the source's own files get none, and v1's note says
+//   which artifact and version the copy came from.
 import { LIMITS, type PublishResult, versionSourcePath } from "@plinth/shared";
 import { ApiError, notFound, unauthorized } from "../lib/errors.ts";
-import { nowIso } from "../lib/time.ts";
 import { decideCopySource, mayCopyArtifact } from "../policy.ts";
 import {
   accessFactsFor,
@@ -32,8 +32,14 @@ import {
 import { requireTypeDef } from "./artifactTypes.ts";
 import { boardCopySeed, planSeed } from "./board.ts";
 import type { Ctx } from "./context.ts";
-import { enforcePublishRate, newArtifactTarget, unservableLegacy } from "./stage.ts";
-import { type CopiedFromEntry, fileKey, parseManifest } from "./storage.ts";
+import {
+  enforcePublishRate,
+  newArtifactTarget,
+  storageError,
+  storageUsed,
+  unservableLegacy,
+} from "./stage.ts";
+import { fileKey, parseManifest } from "./storage.ts";
 
 /** Cut to `max` characters (whole code points), trimmed. */
 function cut(text: string, max: number): string {
@@ -76,8 +82,12 @@ export async function copyArtifact(
   const version = await requireVersion(ctx, source, input.version ?? source.currentVersion);
   const manifest = parseManifest(version.manifest);
   const sourcePath = versionSourcePath(def, manifest);
-  const sourceEntry = manifest.find((m) => m.path === sourcePath);
-  if (!sourceEntry) throw new ApiError("internal", `Stored ${def.sourceLabel} is missing`);
+  // As a restore reads it: a version from before manifests listed the source keeps it at its path.
+  const sourceEntry = manifest.find((m) => m.path === sourcePath) ?? {
+    path: sourcePath,
+    size_bytes: 0,
+    content_type: def.contentType,
+  };
 
   // The owner's own copy stays in its category; anyone else's has none (a category is the owner's).
   const own = source.ownerId === p.userId;
@@ -88,18 +98,21 @@ export async function copyArtifact(
   });
   if (target.mode !== "publish") throw new ApiError("internal", "Not a publish");
   // A whiteboard's starting board, read and checked against the quotas before any R2 write.
-  const seed =
-    def.id === "whiteboard"
-      ? await planSeed(ctx, target.artifactId, p.userId, await boardCopySeed(ctx, source.id))
-      : null;
+  const board = def.id === "whiteboard" ? await boardCopySeed(ctx, source.id) : [];
+  const seed = board.length > 0 ? await planSeed(ctx, target.artifactId, p.userId, board) : null;
+  // An account already at its quota stages nothing; below it, the stager refuses puts past the
+  // room left, so a refused copy never writes more than that (as a bundle upload).
+  const limit = ctx.config.maxStorageBytesPerUser;
+  const used = await storageUsed(ctx, p.userId);
+  if (used >= limit) throw storageError(limit, used, version.sizeBytes);
 
-  const copiedAt = nowIso();
   let result = await writeVersion(
     ctx,
     { ...target, note: copyNote(source.title, version.number) },
     async (stager) => {
       // Like a restore: the stored files as they are, no checks of them again, no warnings.
       stager.scan = false;
+      stager.storageRoom = { limit, used };
       stager.capabilitiesOverride = version.capabilities ?? null;
       const src = await ctx.env.FILES.get(fileKey(source.id, version, sourceEntry));
       if (!src) throw new ApiError("internal", `Stored ${def.sourceLabel} is missing`);
@@ -111,13 +124,12 @@ export async function copyArtifact(
         await stager.reserve(m.size_bytes);
         const obj = await ctx.env.FILES.get(fileKey(source.id, version, m));
         if (!obj) throw new ApiError("internal", `Missing stored file ${m.path}`);
-        const from: CopiedFromEntry = m.copied_from ?? {
-          artifact: source.id,
-          version: version.number,
-          path: m.path,
-          copied_at: copiedAt,
-        };
-        await stager.addCopy(m.path, new Uint8Array(await obj.arrayBuffer()), m.content_type, from);
+        const bytes = new Uint8Array(await obj.arrayBuffer());
+        // The copy's files are its own, as the source's were: a file the source had copied from
+        // another artifact keeps that record, and the source's own files get none (v1's note says
+        // where the copy came from). A ds/<folder>/ holds what it held in the source.
+        if (m.copied_from) await stager.addCopy(m.path, bytes, m.content_type, m.copied_from);
+        else await stager.addFile(m.path, bytes, { contentType: m.content_type });
       }
       return stager.finish();
     },

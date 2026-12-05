@@ -2445,8 +2445,8 @@ function operations(): Operation[] {
       summary: "Make a copy you own of an artifact you can view",
       description:
         "The app's Make a copy: `version` (default the current one) becomes v1 of a new private " +
-        'artifact owned by the signed-in person, titled "Copy of <title>", with each file\'s ' +
-        "`copied_from`. Comments, sharing, history and shared data stay behind, except a " +
+        'artifact owned by the signed-in person, titled "Copy of <title>", with every file of ' +
+        "that version. Comments, sharing, history and shared data stay behind, except a " +
         "whiteboard's blocks and arrows, which become its starting board. Counts toward the " +
         "publish rate, the artifact limit and storage. Session only: bearer tokens get 403 " +
         "`app_only` (agents use `copy_files`).",

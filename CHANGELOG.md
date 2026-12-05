@@ -10,6 +10,13 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **Make a copy.** Anyone signed in who can open an artifact can copy it into their own artifacts
+  from its ⋯ menu, as with Claude's shared artifacts. The copy is private, titled "Copy of …",
+  and holds the version you were looking at, files included; comments, sharing, history and the
+  page's saved data stay with the original (a whiteboard keeps its blocks and arrows). The
+  artifact page also no longer jumps back to the previous artifact's address after the app moves
+  you to another one.
+
 ## 0.9.1 (2026-12-03)
 
 - **The dashboard shows new artifacts without a reload.** It re-reads the list every 30 s while

@@ -83,11 +83,12 @@ describe("Make a copy", () => {
     expect(await text(body.id, 1, "css/brand.css")).toBe("body{color:#123456}");
     expect(await text(body.id, 1, "img/logo.svg")).toBe(LOGO);
 
+    // The copy's files are its own, as the source's were; v1's note says where it came from.
     const m = await manifestOf(body.id, 1);
     expect(m.find((e) => e.path === "img/logo.svg")).toMatchObject({
       content_type: "image/svg+xml",
-      copied_from: { artifact: src.id, version: 1, path: "img/logo.svg" },
     });
+    expect(m.every((e) => e.copied_from === undefined)).toBe(true);
     const v = await env.DB.prepare(
       "SELECT note, capabilities, created_by_user FROM versions WHERE artifact_id = ?1",
     )
@@ -182,6 +183,30 @@ describe("Make a copy", () => {
     expect(other?.category).toBeNull();
   });
 
+  it("keeps a file the source copied from another artifact, beside the source's own files in its folder", async () => {
+    const owner = await agent();
+    const { body: lib } = await publish(owner.auth, {
+      title: "Library",
+      assets: [{ path: "a.css", content: "a{}" }],
+    });
+    const { res: r0, body: src } = await publish(owner.auth, {
+      title: "Mixed",
+      assets: [{ path: "ds/brand/own.css", content: "own{}" }],
+      copy_files: [{ artifact: lib.id, path: "a.css", to: "ds/brand/a.css" }],
+    });
+    expect(r0.status, JSON.stringify(src)).toBe(201);
+    const me = await person();
+    const { res, body } = await copy(me.headers, src.id);
+    expect(res.status, JSON.stringify(body)).toBe(201);
+    const m = await manifestOf(body.id, 1);
+    expect(m.find((e) => e.path === "ds/brand/a.css")?.copied_from).toMatchObject({
+      artifact: lib.id,
+      path: "a.css",
+    });
+    expect(m.find((e) => e.path === "ds/brand/own.css")?.copied_from).toBeUndefined();
+    expect(await text(body.id, 1, "ds/brand/own.css")).toBe("own{}");
+  });
+
   it("copies a doc's Markdown", async () => {
     const owner = await agent();
     const { body: src } = await publish(owner.auth, {
@@ -230,6 +255,62 @@ describe("Make a copy", () => {
     ]);
     expect(results.every((r) => r.created_by_email === me.user.email)).toBe(true);
     expect(JSON.parse(String(results[1]?.data))).toMatchObject({ text: "Ship v2" });
+  });
+});
+
+describe("Make a copy: whiteboards", () => {
+  async function board(content: unknown) {
+    const owner = await agent();
+    const { res, body } = await publish(owner.auth, {
+      html: undefined,
+      type: "whiteboard",
+      title: "Board",
+      content: JSON.stringify(content),
+    });
+    expect(res.status, JSON.stringify(body)).toBe(201);
+    return body as Json;
+  }
+
+  it("copies an empty board with no warning", async () => {
+    const src = await board({ v: 1 });
+    const me = await person();
+    const { res, body } = await copy(me.headers, src.id);
+    expect(res.status, JSON.stringify(body)).toBe(201);
+    expect(body.warnings).toEqual([]);
+    expect(body.board).toBeUndefined();
+  });
+
+  it("copies a board too big for one bound value, whole", async () => {
+    const src = await board({ v: 1 });
+    // About 1.4 MB of blocks: more than one seed chunk, within the board's 2 MB.
+    const n = 1100;
+    const text = "x".repeat(1200);
+    const now = new Date().toISOString();
+    const stmts = [];
+    for (let i = 0; i < n; i++) {
+      const data = JSON.stringify({ kind: "note", x: i, y: 0, w: 200, h: 140, text });
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO artifact_docs (artifact_id, collection, doc_id, data, size_bytes, rev,
+             created_by_email, created_by_role, created_via, created_by_label, created_at,
+             updated_by_email, updated_by_role, updated_via, updated_by_label, updated_at)
+           VALUES (?1, 'blocks', ?2, ?3, ?4, 1, 'o@example.com', 'owner', 'app', NULL, ?5,
+             'o@example.com', 'owner', 'app', NULL, ?5)`,
+        ).bind(src.id, `b${i}`, data, data.length + 8, now),
+      );
+    }
+    await env.DB.batch(stmts);
+    const me = await person();
+    const { res, body } = await copy(me.headers, src.id);
+    expect(res.status, JSON.stringify(body)).toBe(201);
+    expect(body.warnings).toEqual([]);
+    expect(body.board).toEqual({ blocks: n, arrows: 0 });
+    const c = await env.DB.prepare(
+      "SELECT count(*) AS n, count(DISTINCT rev) AS revs FROM artifact_docs WHERE artifact_id = ?1",
+    )
+      .bind(body.id)
+      .first<Json>();
+    expect(c).toEqual({ n, revs: n });
   });
 });
 

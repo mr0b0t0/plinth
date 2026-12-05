@@ -83,6 +83,21 @@ describe("Make a copy", () => {
     );
   });
 
+  it("says when a board's blocks and arrows did not come along", async () => {
+    calls.api.mockResolvedValue({
+      slug: "copy-of-board",
+      warnings: [{ code: "board_not_seeded", file: "board.json", message: "…" }],
+    });
+    await makeCopy("art1", 1);
+    expect(calls.navigate).toHaveBeenCalledWith("/a/copy-of-board");
+    expect(calls.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Its blocks and arrows could not be copied.",
+        tone: "warning",
+      }),
+    );
+  });
+
   it("says why when the copy is refused, and stays on the page", async () => {
     calls.api.mockRejectedValue(
       new ApiRequestError(403, "quota_exceeded", "Artifact limit reached (100)."),

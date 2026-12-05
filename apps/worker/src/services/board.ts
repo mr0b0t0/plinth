@@ -188,6 +188,30 @@ export async function boardCopySeed(ctx: Ctx, sourceId: string): Promise<SeedDoc
   return results.map((r) => ({ collection: r.collection, id: r.id, data: JSON.parse(r.data) }));
 }
 
+/**
+ * A starting board's documents in chunks whose bound JSON stays well under D1's limit on one
+ * value (2 MB): a board.json seed is one chunk, a copy of a full board several.
+ */
+export const SEED_CHUNK_BYTES = 512 * 1024;
+function seedChunks(measured: readonly Measured[]): Measured[][] {
+  const chunks: Measured[][] = [];
+  let chunk: Measured[] = [];
+  let size = 2;
+  for (const m of measured) {
+    // The document's JSON escaped once more inside the chunk's array, plus its fields.
+    const cost = m.size * 2 + m.seed.id.length + 64;
+    if (chunk.length > 0 && size + cost > SEED_CHUNK_BYTES) {
+      chunks.push(chunk);
+      chunk = [];
+      size = 2;
+    }
+    chunk.push(m);
+    size += cost;
+  }
+  if (chunk.length > 0) chunks.push(chunk);
+  return chunks;
+}
+
 /** Why a starting board was not written. */
 export type SeedSkipped = "forbidden" | "not_empty" | "quota" | "gone" | "rate_limited" | "error";
 
@@ -217,8 +241,8 @@ function notSeeded(result: PublishResult, why: SeedSkipped): PublishResult {
 /**
  * Write a starting board into the artifact's shared data, after its version committed. The
  * data_write decision is made again on the artifact as it now is, and its role stamps every
- * document. One statement, so it counts once toward D1's per-invocation query limit: it inserts
- * every document or none (the board must still be live, still have no blocks or arrows, and stay
+ * document. One transaction (one statement per chunk of about 512 KB, so no bound value nears
+ * D1's 2 MB limit; a board.json seed is one chunk): it inserts every document or none (the board must still be live, still have no blocks or arrows, and stay
  * within the artifact's quotas, all judged on one snapshot). Each document's rev is one past the
  * artifact's change counter at that snapshot plus its index, and the insert trigger advances the
  * counter once per row, so the next write's rev is above every seeded one. `d` is bound as the
@@ -247,43 +271,57 @@ export async function seedBoard(
       }
       throw e;
     }
-    const docs = JSON.stringify(
-      measured.map((m) => ({ c: m.seed.collection, id: m.seed.id, d: m.json, n: m.size })),
-    );
-    const bytes = measured.reduce((n, m) => n + m.size, 0);
     const now = nowIso();
-    const { results } = await d1
-      .prepare(
-        `WITH base AS MATERIALIZED (
-           SELECT coalesce((SELECT seq FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS s,
-                  coalesce((SELECT docs FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS d,
-                  coalesce((SELECT bytes FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS b)
-         INSERT INTO artifact_docs (${DOC_INSERT_COLUMNS})
-         SELECT ?1, json_extract(j.value, '$.c'), json_extract(j.value, '$.id'),
-                json_extract(j.value, '$.d'), json_extract(j.value, '$.n'), base.s + 1 + j.key,
-                ?3, ?4, ?5, ?6, ?7, ?3, ?4, ?5, ?6, ?7
-           FROM json_each(?2) j, base
-          WHERE ${ARTIFACT_LIVE_SQL}
-            AND base.d + json_array_length(?2) <= ?8
-            AND base.b + ?9 <= ?10
-            AND NOT EXISTS (SELECT 1 FROM artifact_docs
-                             WHERE artifact_id = ?1 AND collection IN ('blocks', 'arrows'))
-         ON CONFLICT DO NOTHING
-         RETURNING collection`,
-      )
-      .bind(
-        result.id,
-        docs,
-        writer.email,
-        writer.role,
-        writer.via,
-        writer.label ?? null,
-        now,
-        config.data.board.maxDocsPerArtifact,
-        bytes,
-        config.data.board.maxBytesPerArtifact,
-      )
-      .all<{ collection: string }>();
+    const chunks = seedChunks(measured);
+    const first = chunks[0]?.[0];
+    if (!first) return result;
+    // One statement per chunk, in one transaction. The first writes only into a board with no
+    // blocks or arrows; each later one only after the first wrote its first document in this
+    // same call (same author and time), so a board is seeded whole by one call or not at all.
+    const statements = chunks.map((chunk, i) => {
+      const docs = JSON.stringify(
+        chunk.map((m) => ({ c: m.seed.collection, id: m.seed.id, d: m.json, n: m.size })),
+      );
+      const bytes = chunk.reduce((n, m) => n + m.size, 0);
+      const guard =
+        i === 0
+          ? `NOT EXISTS (SELECT 1 FROM artifact_docs
+                          WHERE artifact_id = ?1 AND collection IN ('blocks', 'arrows'))`
+          : `EXISTS (SELECT 1 FROM artifact_docs WHERE artifact_id = ?1 AND collection = ?11
+                      AND doc_id = ?12 AND created_at = ?7 AND created_by_email = ?3)`;
+      return d1
+        .prepare(
+          `WITH base AS MATERIALIZED (
+             SELECT coalesce((SELECT seq FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS s,
+                    coalesce((SELECT docs FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS d,
+                    coalesce((SELECT bytes FROM artifact_data_usage WHERE artifact_id = ?1), 0) AS b)
+           INSERT INTO artifact_docs (${DOC_INSERT_COLUMNS})
+           SELECT ?1, json_extract(j.value, '$.c'), json_extract(j.value, '$.id'),
+                  json_extract(j.value, '$.d'), json_extract(j.value, '$.n'), base.s + 1 + j.key,
+                  ?3, ?4, ?5, ?6, ?7, ?3, ?4, ?5, ?6, ?7
+             FROM json_each(?2) j, base
+            WHERE ${ARTIFACT_LIVE_SQL}
+              AND base.d + json_array_length(?2) <= ?8
+              AND base.b + ?9 <= ?10
+              AND ${guard}
+           ON CONFLICT DO NOTHING
+           RETURNING collection`,
+        )
+        .bind(
+          result.id,
+          docs,
+          writer.email,
+          writer.role,
+          writer.via,
+          writer.label ?? null,
+          now,
+          config.data.board.maxDocsPerArtifact,
+          bytes,
+          config.data.board.maxBytesPerArtifact,
+          ...(i === 0 ? [] : [first.seed.collection, first.seed.id]),
+        );
+    });
+    const results = (await d1.batch<{ collection: string }>(statements)).flatMap((r) => r.results);
     if (results.length === 0) return notSeeded(result, await whyNotSeeded(ctx, result.id));
     // Open views of the board re-read its data (live views); only the signal travels.
     notifyViewers(ctx, result.id, "data");

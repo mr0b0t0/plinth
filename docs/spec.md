@@ -4383,18 +4383,26 @@ the original is never touched.
   download every file.
 - **What the copy holds.** The version's files, copied under the new artifact's own prefix (as
   `copy_files` writes them; nothing is shared with the source in R2), with the version's stored
-  capabilities and no publish scan, as a restore. Each file's manifest entry gets `copied_from`
-  (the source, its version, the path, the time); a file the source had itself copied keeps its
-  first record. The title is "Copy of <title>", v1's note "Copied from “<title>” v<n>", and it is
-  private (allowlist, nobody added). The owner's own copy keeps the category; anyone else's has
+  capabilities and no publish scan, as a restore. The files are the copy's own, as they were the
+  source's: a file the source had copied from another artifact keeps its `copied_from` record,
+  and the source's own files get none, so a `ds/<folder>/` holds what it held in the source and a
+  design system can be installed again over it. The title is "Copy of <title>", v1's note
+  "Copied from “<title>” v<n>", and it is private (allowlist, nobody added). The owner's own copy keeps the category; anyone else's has
   none. A whiteboard's blocks and arrows, which every viewer of the board reads on the page, are
-  written as the copy's starting board, stamped with the person (`result.board` says how many).
+  written as the copy's starting board, stamped with the person (`result.board` says how many),
+  in one transaction of statements of about 512 KB each, so a full board stays under D1's limit
+  on one value; if they cannot be written the copy keeps the board's settings, the result has
+  `board_not_seeded`, and the toast says "Its blocks and arrows could not be copied."
 - **What stays behind.** Comments, mentions, sharing and grants, category shares, other versions,
   stats, the live draft and every other shared-data document. Unpublished changes on the page are
   not in the copy, which is of a published version.
 - **Limits.** The publish rate is counted first, so refused attempts count too; then the artifact
   limit, the version's file and size limits, the storage quota and, for a whiteboard, the shared
-  data quotas, as for any publish. No route, table or setting beyond the one route; no migration.
+  data quotas, as for any publish. An account already at its storage quota stages nothing, and
+  below it the copy stops writing at the room left, as a bundle upload does. Each file is read and
+  written once, so a version of N files takes about 2N R2 operations in one request (within a paid
+  Workers plan's subrequest limit at the 511-file maximum). No route, table or setting beyond the
+  one route; no migration.
 
 ## Security and abuse
 

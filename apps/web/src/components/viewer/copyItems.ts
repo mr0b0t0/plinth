@@ -37,7 +37,17 @@ export async function makeCopy(ref: string, version: number): Promise<void> {
       body: { version },
     });
     navigate(route(APP_ROUTES.artifact, { slug: r.slug }));
-    showToast({ title: "Copied to your artifacts", tone: "success" });
+    // A whiteboard copies its blocks and arrows after the version; say so when they did not come.
+    const unseeded = r.warnings?.some((w) => w.code === "board_not_seeded");
+    showToast(
+      unseeded
+        ? {
+            title: "Copied to your artifacts",
+            description: "Its blocks and arrows could not be copied.",
+            tone: "warning",
+          }
+        : { title: "Copied to your artifacts", tone: "success" },
+    );
   } catch (e) {
     showToast({
       title: "Could not make a copy",
