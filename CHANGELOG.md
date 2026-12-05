@@ -10,6 +10,8 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+## 0.10.0 (2026-12-05)
+
 - **Make a copy.** Anyone signed in who can open an artifact can copy it into their own artifacts
   from its ⋯ menu, as with Claude's shared artifacts. The copy is private, titled "Copy of …",
   and holds the version you were looking at, files included; comments, sharing, history and the
