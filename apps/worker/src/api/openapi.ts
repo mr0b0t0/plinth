@@ -17,6 +17,7 @@ import {
   CSRF_HEADER,
   categoryReviewInput,
   claimMentionInput,
+  copyArtifactInput,
   createCategoryShareInput,
   createCommentInput,
   createMentionWatchInput,
@@ -1748,6 +1749,7 @@ function categorySharingSchemas(): Record<string, Json> {
     UpdateCategoryShareInput: fromZod(updateCategoryShareInput),
     CategoryReviewInput: fromZod(categoryReviewInput),
     DefaultDesignSystemInput: fromZod(defaultDesignSystemInput),
+    CopyArtifactInput: fromZod(copyArtifactInput),
     MyCategoryInput: fromZod(myCategoryInput),
     CategoryPerson: person,
     CategoryShareResult: obj(
@@ -2435,6 +2437,24 @@ function operations(): Operation[] {
       body: "RestoreVersionInput",
       ok: [201, "PublishResult"],
       errors: [400, 401, 403, 404, 409, 429],
+    },
+    {
+      method: "post",
+      path: API.copy,
+      operationId: "copyArtifact",
+      summary: "Make a copy you own of an artifact you can view",
+      description:
+        "The app's Make a copy: `version` (default the current one) becomes v1 of a new private " +
+        'artifact owned by the signed-in person, titled "Copy of <title>", with each file\'s ' +
+        "`copied_from`. Comments, sharing, history and shared data stay behind, except a " +
+        "whiteboard's blocks and arrows, which become its starting board. Counts toward the " +
+        "publish rate, the artifact limit and storage. Session only: bearer tokens get 403 " +
+        "`app_only` (agents use `copy_files`).",
+      tag: "Artifacts",
+      auth: "user",
+      body: "CopyArtifactInput",
+      ok: [201, "PublishResult"],
+      errors: [400, 401, 403, 404, 429],
     },
     // Out-of-band uploads for builds too big to send inline
     {

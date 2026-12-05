@@ -125,13 +125,27 @@ export async function prepareBoardSource(ctx: Ctx, p: PrepareInput): Promise<Pre
     }
   }
 
+  const artifactId = t.mode === "publish" ? t.artifactId : t.artifact.id;
+  const ownerId = t.mode === "publish" ? t.ownerId : t.artifact.ownerId;
+  return { text, afterCommit: await planSeed(ctx, artifactId, ownerId, seed) };
+}
+
+/**
+ * Measure a starting board and check it against the board's and the owner's shared-data quotas,
+ * before any rate hit or R2 operation; returns the step that writes it once the version has
+ * committed (seedBoard, which decides data_write again).
+ */
+export async function planSeed(
+  ctx: Ctx,
+  artifactId: string,
+  ownerId: string,
+  seed: readonly SeedDoc[],
+): Promise<(result: PublishResult) => Promise<PublishResult>> {
   const measured: Measured[] = seed.map((s) => ({
     seed: s,
     ...measureDoc(ctx.config, s.collection, s.id, s.data, "whiteboard"),
   }));
   const bytes = measured.reduce((n, m) => n + m.size, 0);
-  const artifactId = t.mode === "publish" ? t.artifactId : t.artifact.id;
-  const ownerId = t.mode === "publish" ? t.ownerId : t.artifact.ownerId;
   const [usage, user] = await ctx.env.DB.batch<Record<string, unknown>>([
     ctx.env.DB.prepare("SELECT docs, bytes FROM artifact_data_usage WHERE artifact_id = ?1").bind(
       artifactId,
@@ -148,7 +162,30 @@ export async function prepareBoardSource(ctx: Ctx, p: PrepareInput): Promise<Pre
   if (u.bytes + bytes > limits.maxBytesPerArtifact) throw quotaExceeded("bytes");
   if (userBytes + bytes > ctx.config.data.maxBytesPerUser) throw quotaExceeded("user_bytes");
 
-  return { text, afterCommit: (result) => seedBoard(ctx, result, measured) };
+  return (result) => seedBoard(ctx, result, measured);
+}
+
+/**
+ * A board's blocks and arrows as a starting board for a copy of it (services/artifactCopy.ts):
+ * its two shared collections, which every viewer of the board reads on the page, in the order
+ * they were written. Nothing else of its shared data, and none of its stamps.
+ */
+export async function boardCopySeed(ctx: Ctx, sourceId: string): Promise<SeedDoc[]> {
+  const off = unavailableReason(ctx.config, null, { assumeDeclared: true });
+  if (off) {
+    throw new ApiError(
+      "feature_disabled",
+      "Whiteboards keep their blocks in shared data, which this instance turns off",
+      { type: "whiteboard", reason: off },
+    );
+  }
+  const { results } = await ctx.env.DB.prepare(
+    `SELECT collection, doc_id AS id, data FROM artifact_docs
+      WHERE artifact_id = ?1 AND collection IN ('blocks', 'arrows') ORDER BY created_at, doc_id`,
+  )
+    .bind(sourceId)
+    .all<{ collection: "blocks" | "arrows"; id: string; data: string }>();
+  return results.map((r) => ({ collection: r.collection, id: r.id, data: JSON.parse(r.data) }));
 }
 
 /** Why a starting board was not written. */

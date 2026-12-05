@@ -1457,6 +1457,15 @@ why it holds:
   that kept the default prefix is a slug of its title (letters, digits and `-` only), never raw
   text.
 
+- **Making a copy.** The app's "Make a copy" (`apps/worker/src/services/artifactCopy.ts`, docs/spec.md
+  "Making a copy") copies every file of one version into a new artifact the signed-in person owns.
+  It follows the rules above: the source is decided with `decideCopySource` as the caller, after
+  the publish rate is counted; the bytes are written under the new artifact's prefix and counted
+  toward its owner's storage; each file records `copied_from`. Only people signed in may (never an
+  agent or bearer token, `mayCopyArtifact`), and the copy is private. It carries nothing a viewer
+  could not already open: no comments, grants or shared data, except a whiteboard's blocks and
+  arrows, which every viewer of the board reads on the page.
+
 ## Stored files: reuse by hash, commit last
 
 - **Hashes are the server's.** Every stored `sha256` is computed by the Worker from the bytes. A

@@ -57,6 +57,7 @@ export const API = {
   version: "/artifacts/:ref/versions/:n", // GET get_artifact with version
   restore: "/artifacts/:ref/versions/:n/restore", // POST restore_version
   visibility: "/artifacts/:ref/visibility", // PUT set_visibility
+  copy: "/artifacts/:ref/copy", // POST make a copy you own (people, in the app)
   designSystem: "/artifacts/:ref/design-system", // GET get_design_system
   defaultDesignSystem: "/artifacts/:ref/default-design-system", // PUT {default} (people, in the app)
   designExportOptions: "/artifacts/:ref/export/options", // GET a design's boards and export formats

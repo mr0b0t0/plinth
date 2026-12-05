@@ -1259,7 +1259,7 @@ export function storageError(limit: number, used: number, adding: number): ApiEr
  * releases accepted such paths (`a//b.js`, `img/`), but the content host never served them, so a
  * carry-forward or a restore leaves them out rather than failing on them.
  */
-function unservableLegacy(e: ManifestEntry): boolean {
+export function unservableLegacy(e: ManifestEntry): boolean {
   return (
     e.stored_at === undefined &&
     (e.path.length > LIMITS.maxAssetPathLength || !ASSET_PATH_RE.test(e.path))

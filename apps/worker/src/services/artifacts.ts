@@ -606,7 +606,7 @@ function withCopies(result: PublishResult, copies: CopyPlan | null): PublishResu
 }
 
 /** Stage with `run`, then commit; on any failure the attempt's objects are deleted. */
-async function writeVersion(
+export async function writeVersion(
   ctx: Ctx,
   target: VersionTarget,
   run: (stager: VersionStager) => Promise<StagedVersion>,

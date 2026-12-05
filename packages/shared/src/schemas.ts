@@ -566,6 +566,9 @@ export const restoreVersionInput = z.object({
   base_version: versionNumberSchema.optional(),
 });
 
+/** "Make a copy" (POST /artifacts/:ref/copy, the app only): the version to copy, default current. */
+export const copyArtifactInput = z.object({ version: versionNumberSchema.optional() }).strict();
+
 /** Invitation emails (docs/spec.md "Invitation emails"): off unless the caller asks. */
 const notifySchema = z
   .boolean()
