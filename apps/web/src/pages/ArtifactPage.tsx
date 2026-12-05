@@ -176,10 +176,13 @@ export default function ArtifactPage({ params }: { params: Record<string, string
   }, []);
 
   // Direct links arrive by artifact id; show the readable slug address once the gate knows it.
+  // Only for the gate of this address: right after an in-app move to another artifact (Make a
+  // copy) the previous artifact's gate is still held, and its slug must not replace the new one.
   useEffect(() => {
     if (state.kind !== "gate" || !("artifact" in state.gate)) return;
-    const real = state.gate.artifact.slug;
-    if (real && real !== slug) {
+    const { id, slug: real } = state.gate.artifact;
+    const same = slug === id || slug.toLowerCase() === real.toLowerCase();
+    if (real && real !== slug && same) {
       const url = new URL(window.location.href);
       url.pathname = url.pathname.replace(`/a/${encodeURIComponent(slug)}`, `/a/${real}`);
       window.history.replaceState(window.history.state, "", url.toString());

@@ -4358,6 +4358,52 @@ files are copied between artifacts.
   published. The content host gains no route, no CORS and no pass that spans two artifacts. See
   `docs/security.md#copies-between-artifacts`.
 
+### Making a copy (decided 2026-12-05)
+
+A person who can open an artifact can make their own copy of it, as Claude's shared artifacts can
+be customized into one's own: the version on screen becomes v1 of a new artifact they own, and
+the original is never touched.
+
+- **One way in.** "Make a copy" in the artifact page's ⋯ menu, after Settings and Stats, for
+  anyone signed in who can open the artifact, its owner included (a copy of one's own is a
+  template). Nothing for someone without an account: a signed-out link viewer, or a viewer
+  confirmed by code where the instance does not let the address sign in. Not offered where the
+  instance does not publish the type (`artifact_types`). The app sends
+  `POST /api/v1/artifacts/:ref/copy` with `{version}`, the version on screen (a permanent version
+  link copies that version), then opens the copy with the toast "Copied to your artifacts". A
+  refusal is a toast, "Could not make a copy", with the Worker's sentence. No dashboard entry, no
+  MCP tool.
+- **Who may.** People only, signed in (`policy.ts mayCopyArtifact`): an agent or bearer token gets
+  403 `app_only` (agents build on another artifact with `copy_files`, and update rather than
+  duplicate), and someone not signed in gets 401. The source is decided with `decideCopySource`,
+  exactly as a `copy_files` source: `view` without an admin's review access, so a source the person
+  cannot view is the 404 a missing id gets, a password-protected one needs the password entered in
+  this browser or a grant (403 `password_required`), and a taken-down one is 403 `taken_down`.
+  There is no owner setting to forbid copies: everyone it is offered to can already open and
+  download every file.
+- **What the copy holds.** The version's files, copied under the new artifact's own prefix (as
+  `copy_files` writes them; nothing is shared with the source in R2), with the version's stored
+  capabilities and no publish scan, as a restore. The files are the copy's own, as they were the
+  source's: a file the source had copied from another artifact keeps its `copied_from` record,
+  and the source's own files get none, so a `ds/<folder>/` holds what it held in the source and a
+  design system can be installed again over it. The title is "Copy of <title>", v1's note
+  "Copied from “<title>” v<n>", and it is private (allowlist, nobody added). The owner's own copy keeps the category; anyone else's has
+  none. A whiteboard's blocks and arrows, which every viewer of the board reads on the page, are
+  written as the copy's starting board, stamped with the person (`result.board` says how many),
+  in one transaction of statements of about 512 KB each, so a full board stays under D1's limit
+  on one value; if they cannot be written the copy keeps the board's settings, the result has
+  `board_not_seeded`, and the toast says "Its blocks and arrows could not be copied."
+- **What stays behind.** Comments, mentions, sharing and grants, category shares, other versions,
+  stats, the live draft and every other shared-data document. Unpublished changes on the page are
+  not in the copy, which is of a published version.
+- **Limits.** The publish rate is counted first, so refused attempts count too; then the artifact
+  limit, the version's file and size limits, the storage quota and, for a whiteboard, the shared
+  data quotas, as for any publish. An account already at its storage quota stages nothing, and
+  below it the copy stops writing at the room left, as a bundle upload does. Each file is read and
+  written once, so a version of N files takes about 2N R2 operations in one request (within a paid
+  Workers plan's subrequest limit at the 511-file maximum). No route, table or setting beyond the
+  one route; no migration.
+
 ## Security and abuse
 
 Hosting HTML written by strangers is the main risk in this project. These are requirements, not

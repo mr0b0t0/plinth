@@ -50,6 +50,27 @@ afterEach(() => {
 });
 
 describe("ArtifactPage", () => {
+  it("shows the slug address for a link by id, and keeps a new address after moving to another artifact", async () => {
+    window.history.replaceState(null, "", "/a/art123");
+    stubApi({
+      handle: (c) =>
+        c.path === "/view/art123" || c.path === "/view/garden-plan"
+          ? json(okGate())
+          : c.path === "/view/copy-of-garden-plan"
+            ? json(okGate({ artifact: { ...ARTIFACT, id: "copy1", slug: "copy-of-garden-plan" } }))
+            : undefined,
+    });
+    const ArtifactPage = await loadPage();
+    const { rerender } = render(<ArtifactPage params={{ slug: "art123" }} />);
+    await screen.findByTitle("Garden plan, version 3");
+    await waitFor(() => expect(window.location.pathname).toBe("/a/garden-plan"));
+    // An in-app move (Make a copy): the previous gate is still held when the new slug arrives.
+    window.history.pushState(null, "", "/a/copy-of-garden-plan");
+    rerender(<ArtifactPage params={{ slug: "copy-of-garden-plan" }} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(window.location.pathname).toBe("/a/copy-of-garden-plan");
+  });
+
   it("shows the artifact in a sandboxed frame on its content subdomain", async () => {
     stubApi({ handle: (c) => (c.path === "/view/garden-plan" ? json(okGate()) : undefined) });
     const ArtifactPage = await loadPage();

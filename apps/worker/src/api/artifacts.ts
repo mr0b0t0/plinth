@@ -1,6 +1,7 @@
 // REST mirror of the artifact MCP tools. Same services, same policy, same validation.
 import {
   API,
+  copyArtifactInput,
   getArtifactInput,
   listArtifactsInput,
   renameArtifactInput,
@@ -13,6 +14,7 @@ import { Hono } from "hono";
 import { applyAppHeaders } from "../app/headers.ts";
 import { thumbnailsActive } from "../config.ts";
 import { ApiError } from "../lib/errors.ts";
+import { copyArtifact } from "../services/artifactCopy.ts";
 import { getArtifactWithData } from "../services/artifactData.ts";
 import {
   deleteArtifact,
@@ -98,6 +100,16 @@ artifactsApi.post("/artifacts/:ref/versions/:n/restore", async (c) => {
     await restoreVersion(serviceCtx(c), input.id, input.version, input.base_version),
     201,
   );
+});
+
+/**
+ * Make a copy: a version of an artifact the person can view as v1 of a new private artifact they
+ * own (services/artifactCopy.ts). People only, in the app. Body: `{version?}`, default current.
+ */
+artifactsApi.post(API.copy, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const input = parseInput(copyArtifactInput, body ?? {});
+  return c.json(await copyArtifact(serviceCtx(c), c.req.param("ref"), input), 201);
 });
 
 artifactsApi.put("/artifacts/:ref/visibility", async (c) => {

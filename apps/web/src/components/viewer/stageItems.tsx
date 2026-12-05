@@ -52,6 +52,7 @@ import {
   Tooltip,
 } from "../ui/index.ts";
 import { boardSettings, boardSettingsDialog } from "./boardSettingsItems.tsx";
+import { makeCopyItem } from "./copyItems.ts";
 import { DataNotice } from "./DataNotice.tsx";
 import { deckSettings } from "./deckItems.ts";
 import { designExportDialog, downloadDesign, unlessExports } from "./designItems.tsx";
@@ -345,6 +346,7 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   replaceSheet,
   settings,
   stats,
+  makeCopyItem,
   typeItems,
   capabilityItems,
   report,

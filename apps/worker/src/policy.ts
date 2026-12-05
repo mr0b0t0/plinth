@@ -831,6 +831,16 @@ export function decideCopySource(
 }
 
 /**
+ * May this principal make a copy of an artifact as a new artifact of their own ("Make a copy" in
+ * the app)? The signed-in person only, never an agent or bearer token (agents copy files with
+ * copy_files, and publish rather than duplicate) or a viewer confirmed by code (who has no account
+ * to own it). The source is decided with decideCopySource.
+ */
+export function mayCopyArtifact(p: Principal): p is Extract<Principal, { kind: "user" }> {
+  return p.kind === "user";
+}
+
+/**
  * May this principal choose (or clear) the person's default design system? The signed-in person
  * only, in the app: never an agent or bearer token, which read the choice from list_artifacts and
  * never make it. The design system must be one they own (decide("manage")).
