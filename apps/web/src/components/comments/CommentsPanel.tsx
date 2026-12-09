@@ -397,12 +397,14 @@ export function CommentsPanel({
     }
   }, [visible, activeId]);
 
-  // The person picked a thread (in the list or by its pin): the page may pan to it
-  // (usePageComments sends `focus`), every time, even when it was already the active one.
+  // The person picked a thread (in the list or by its pin): the page scrolls its element into view
+  // (the bridge's `reveal`) or pans to it (usePageComments sends `focus`), every time, even when it
+  // was already the active one. The frame ignores ids it was not asked to highlight.
   const onActiveRef = useRef(onActiveChange);
   onActiveRef.current = onActiveChange;
   const activate = useCallback((id: string) => {
     setActiveId(id);
+    bridgeRef.current?.post({ type: "reveal", id });
     onActiveRef.current?.(id);
   }, []);
 

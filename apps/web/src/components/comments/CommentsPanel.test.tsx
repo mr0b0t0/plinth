@@ -563,6 +563,25 @@ describe("CommentsPanel", () => {
     expect(pin?.hasAttribute("data-active")).toBe(true);
   });
 
+  it("clicking a pinned thread asks the frame to scroll its element into view", async () => {
+    const pinned = comment({ body: "Pinned", anchor: { selector: "h1", text: "Head" } });
+    const { panel, sent } = renderPanel({ items: [pinned], calls: [] });
+    await screen.findByText("Pinned");
+    const reveals = () => sent().filter((m) => m.type === "reveal");
+    expect(reveals()).toHaveLength(0);
+    await userEvent.setup().click(within(panel).getByText("Pinned"));
+    expect(reveals().length).toBeGreaterThan(0);
+    for (const m of reveals()) {
+      expect(m).toEqual({
+        type: "reveal",
+        id: pinned.id,
+        source: BRIDGE_MESSAGE_SOURCE,
+        v: 1,
+        origin: ORIGIN,
+      });
+    }
+  });
+
   it("does not draw pins that would sit on top of the panel (narrow screens)", async () => {
     const pinned = comment({ body: "Pinned", anchor: { selector: "h1", text: "Head" } });
     const { panel, send } = renderPanel({ items: [pinned], calls: [] });

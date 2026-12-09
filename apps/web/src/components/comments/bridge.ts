@@ -2,6 +2,7 @@
 //
 // Protocol v1: every message is { source: "plinth-bridge", v: 1, type, ... }.
 //   app -> frame: pick:start | pick:stop | highlight { anchors: [{ id, selector }] }
+//                 | reveal { id }
 //   frame -> app: ready | pick { anchor: { selector, text, x, y } }
 //                 | positions { items: [{ id, top, left, width, height, visible }] }
 //
@@ -52,7 +53,9 @@ export type FrameMessage =
 export type AppMessage =
   | { type: "pick:start" }
   | { type: "pick:stop" }
-  | { type: "highlight"; anchors: { id: string; selector: string }[] };
+  | { type: "highlight"; anchors: { id: string; selector: string }[] }
+  /** Scroll a highlighted anchor's element into view. */
+  | { type: "reveal"; id: string };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -126,8 +129,8 @@ export interface BridgeOptions {
    * Opaque content isolation (AppConfig.content_isolation): the frame's documents have an opaque
    * origin, so their messages arrive with origin "null" and a message to them cannot name an
    * origin. The frame is then identified by its window alone, and posts use "*". That is safe
-   * because nothing the app posts is secret from the framed document: pick:start, pick:stop, and
-   * comment ids with element selectors, all of which the artifact's own scripts can already see in
+   * because nothing the app posts is secret from the framed document: pick:start, pick:stop,
+   * comment ids with element selectors, and reveal with one of those ids, all of which the artifact's own scripts can already see in
    * origin mode (they share the bridge's origin there).
    */
   opaque?: boolean;

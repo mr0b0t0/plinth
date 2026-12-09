@@ -18,6 +18,7 @@
 // Protocol (version 1). Every message is an object { source: BRIDGE_MESSAGE_SOURCE, v: 1, type, ... }.
 //   app -> frame: { type: "pick:start" } | { type: "pick:stop" }
 //                 | { type: "highlight", anchors: [{ id, selector }] }
+//                 | { type: "reveal", id }   (scroll a highlighted anchor into view)
 //   frame -> app: { type: "ready" }
 //                 | { type: "pick", anchor: { selector, text, x, y } }
 //                 | { type: "positions", items: [{ id, top, left, width, height, visible }] }
@@ -233,6 +234,52 @@ export function bridgeScriptSource(config: Config): string {
   window.addEventListener("resize", schedulePositions);
   window.addEventListener("load", schedulePositions);
 
+  // ---------- reveal ----------
+
+  // How far to move a box so it sits in the middle of a viewport of the given size, or at its top
+  // (with a margin) when it is taller. Zero when it is already wholly in view.
+  function centerDelta(top, height, viewTop, viewHeight) {
+    if (top >= viewTop && top + height <= viewTop + viewHeight) return 0;
+    if (height > viewHeight - 32) return top - viewTop - 16;
+    return top + height / 2 - (viewTop + viewHeight / 2);
+  }
+
+  function scrolls(node) {
+    var oy = window.getComputedStyle(node).overflowY;
+    return (oy === "auto" || oy === "scroll" || oy === "overlay") && node.scrollHeight > node.clientHeight;
+  }
+
+  // Bring an anchored element into view, within this document only: its scrolling ancestors, then
+  // the window. (scrollIntoView may scroll the app around the frame as well.)
+  function reveal(el) {
+    for (var node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+      if (!scrolls(node)) continue;
+      var r = el.getBoundingClientRect();
+      var c = node.getBoundingClientRect();
+      var d = centerDelta(r.top, r.height, c.top + node.clientTop, node.clientHeight);
+      if (d) node.scrollTop += d;
+    }
+    var box = el.getBoundingClientRect();
+    var delta = centerDelta(box.top, box.height, 0, window.innerHeight);
+    if (!delta) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: reduce ? "auto" : "smooth" });
+  }
+
+  function revealAnchor(id) {
+    for (var i = 0; i < anchors.length; i++) {
+      if (anchors[i].id !== id) continue;
+      var el = null;
+      try {
+        el = document.querySelector(anchors[i].selector);
+      } catch (e) {
+        el = null;
+      }
+      if (el) reveal(el);
+      return;
+    }
+  }
+
   // ---------- messages from the app ----------
 
   window.addEventListener("message", function (e) {
@@ -251,7 +298,7 @@ export function bridgeScriptSource(config: Config): string {
         anchors.push({ id: a.id, selector: a.selector });
       }
       positions();
-    }
+    } else if (d.type === "reveal") revealAnchor(d.id);
   });
 
   function ready() {

@@ -987,7 +987,8 @@ their own ([below](#category-sharing-and-personal-categories-decided-2026-11-19)
 
 ### Comments and agent mentions
 
-Comments are threaded and can be pinned to an element on the page. Mentioning an agent (`@claude`,
+Comments are threaded and can be pinned to an element on the page; picking a pinned thread in
+the panel scrolls the page to its element. Mentioning an agent (`@claude`,
 `@codex`, `@agent:other` for every other client, or a connection label) creates a task. It is the
 one way people ask an agent for a change ([Asking an agent](#asking-an-agent-decided-2026-11-23)).
 Two delivery modes:
