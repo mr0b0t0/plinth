@@ -10,6 +10,8 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+## 0.10.1 (2026-12-09)
+
 - **Clicking a pinned comment scrolls the page to it.** Pick a thread in the comments panel and
   the artifact scrolls its element into view, as in Claude, instead of leaving you to find it.
 
