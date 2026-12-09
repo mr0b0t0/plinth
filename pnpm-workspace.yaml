@@ -6,3 +6,10 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - workerd
+
+# Patched versions of transitive dev dependencies whose parents pin a vulnerable range, so
+# Dependabot cannot update them (DECISIONS.md, 2026-12-09). Drop an entry once its parent
+# accepts the fixed version on its own.
+overrides:
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  ws@>=8.0.0 <8.23.0: 8.23.0
