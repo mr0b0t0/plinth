@@ -202,6 +202,34 @@ test("hostile comment text renders inert, and signed-out viewers are asked to si
   await shot(page, info, "signed-out");
 });
 
+test("clicking a pinned thread scrolls the page to its element", async ({ page, request }) => {
+  const ownerEmail = uniqueEmail("owner");
+  const { token } = await seedToken(ownerEmail, { clientType: "claude" });
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tall</title></head>
+<body><h1>Top</h1><div style="height:4000px"></div><p id="far">Far below the fold</p><div style="height:2000px"></div></body></html>`;
+  const art = await publishArtifact(request, token, { title: "Tall page", html });
+  const posted = await apiPost(
+    request,
+    `/artifacts/${art.id}/comments`,
+    { body: "Look down here", anchor: { selector: "#far", text: "Far below the fold" } },
+    { token },
+  );
+  expect(posted.status).toBe(201);
+
+  await signInApi(page.request, ownerEmail);
+  const panel = await openComments(page, art.slug);
+  const frame = await artifactFrame(page);
+  const far = frame.locator("#far");
+  await expect(far).not.toBeInViewport();
+  // The bridge must have the anchor before the click means anything; retry as a person would.
+  await expect(async () => {
+    await panel.locator("article").filter({ hasText: "Look down here" }).click();
+    await expect(far).toBeInViewport({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+  // The app around the frame did not scroll.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("a signed-in person without a role can read but not comment", async ({ page, request }) => {
   const { token } = await seedToken(uniqueEmail("owner"), { clientType: "claude" });
   const art = await publishArtifact(request, token, { title: "Read only", html: ARTIFACT_HTML });

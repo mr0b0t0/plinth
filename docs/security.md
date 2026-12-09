@@ -206,8 +206,8 @@ What changes for the app and for artifacts:
 - **postMessage.** Messages from an artifact frame arrive with `event.origin === "null"`, and a
   message to the frame can only be posted with `targetOrigin "*"`. The comments bridge identifies
   the frame by `event.source === iframe.contentWindow`, still validates every field, and posts only
-  `pick:start`, `pick:stop` and comment ids with element selectors, which the framed document can
-  already see in origin mode. The page-comments channel
+  `pick:start`, `pick:stop`, comment ids with element selectors and `reveal` with one of those
+  ids, which the framed document can already see in origin mode. The page-comments channel
   ([Comments from the page](#comments-from-the-page)) identifies the frame the same way and posts
   only thread ids, pin numbers, status, anchors (the page's own data, or selectors) and request
   ids, never comment text, authors or roles. The frame side keeps checking the app's exact origin,

@@ -10,6 +10,9 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **Clicking a pinned comment scrolls the page to it.** Pick a thread in the comments panel and
+  the artifact scrolls its element into view, as in Claude, instead of leaving you to find it.
+
 ## 0.10.0 (2026-12-05)
 
 - **Make a copy.** Anyone signed in who can open an artifact can copy it into their own artifacts
