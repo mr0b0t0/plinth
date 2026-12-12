@@ -38,8 +38,8 @@
     "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "tldts": "7.6.2",
-    "wrangler": "4.169.0"
+    "tldts": "7.6.4",
+    "wrangler": "4.171.0"
   },
   "devDependencies": {
     "@plinth/web": "workspace:*",
