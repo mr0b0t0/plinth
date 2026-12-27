@@ -2275,9 +2275,9 @@ function operations(): Operation[] {
         },
         {
           name: "limit",
-          schema: int({ minimum: 0, maximum: 500 }),
+          schema: int({ minimum: 0, maximum: LIMITS.maxArtifactsListed }),
           description:
-            "At most this many items, most recent first (default and maximum 500); 0 returns only `categories`",
+            "At most this many items, most recent first (default 500, maximum 2000); 0 returns only `categories`",
         },
         {
           name: "type",

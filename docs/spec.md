@@ -4478,7 +4478,8 @@ options.
   secret, and its untrusted title and name are cleaned, defanged and escaped
   ([Invitation emails](#invitation-emails-decided-2026-11-19)).
 - **Quotas and rate limits.** Each account is limited to 100 artifacts by default, set by an
-  environment variable with a per-account override. Storage and publishes per hour are capped too.
+  environment variable with a per-account override. Storage is capped the same way (1 GiB by
+  default, with its own per-account override), and publishes per hour are capped too.
   Rate limits on password attempts and email codes.
 - **Phishing and malware.** New accounts start with unlisted and allowlist visibility only. Public
   visibility unlocks after email verification and a short account age. Every artifact page carries

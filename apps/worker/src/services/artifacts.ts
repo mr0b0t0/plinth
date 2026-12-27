@@ -25,6 +25,7 @@ import {
 } from "@plinth/shared";
 import { and, desc, eq, inArray, isNull, like, or, type SQL, sql } from "drizzle-orm";
 import { appUrl, contentOrigin, thumbnailsActive } from "../config.ts";
+import { inIds } from "../db/ids.ts";
 import {
   type ArtifactRow,
   accessGrants,
@@ -897,13 +898,13 @@ export async function listArtifacts(
   const counts = await ctx.db
     .select({ id: versions.artifactId, n: sql<number>`count(*)` })
     .from(versions)
-    .where(inArray(versions.artifactId, ids))
+    .where(inIds(versions.artifactId, ids))
     .groupBy(versions.artifactId)
     .all();
   const grants = await ctx.db
     .select()
     .from(accessGrants)
-    .where(and(eq(accessGrants.email, email), inArray(accessGrants.artifactId, ids)))
+    .where(and(eq(accessGrants.email, email), inIds(accessGrants.artifactId, ids)))
     .all();
   const countBy = new Map(counts.map((c) => [c.id, c.n]));
   const grantBy = new Map(grants.map((g) => [g.artifactId, g.role]));

@@ -122,7 +122,7 @@ Booleans accept `true`, `1`, `yes` or `on`.
 | `MAX_PUBLISHES_PER_HOUR` | `60` | Publishes and new versions per user per hour. Uploads (`start_upload`) are limited to the same number per hour, and upload requests to twice it |
 | `MAX_VERSION_BYTES` | `52428800` (50 MB) | Source plus assets of one version, uncompressed, reused files included: what a viewer loads. `1048576` to `67108864` (64 MB). An upload's body may be this plus 8 MB of tar overhead. On Workers Free set `1048576`: Free cannot reliably publish multi-megabyte versions ([deploy-checklist.md](deploy-checklist.md#version-limits-and-the-workers-plan)) |
 | `MAX_ASSETS_PER_VERSION` | `511` | Asset files in one version, besides the main document. `1` to `900`. On Workers Free set a small value, for example `20` |
-| `MAX_STORAGE_BYTES_PER_USER` | `1073741824` (1 GiB) | Bytes stored per account across all versions of its artifacts. A file a version reuses from an earlier version of the same artifact is stored, and counted, once |
+| `MAX_STORAGE_BYTES_PER_USER` | `1073741824` (1 GiB) | Bytes stored per account across all versions of its artifacts. A file a version reuses from an earlier version of the same artifact is stored, and counted, once. A per-user override lives in `users.storage_limit_bytes` |
 | `CDN_ALLOWLIST` | cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com, cdn.tailwindcss.com, code.jquery.com, cdn.plot.ly | Script hosts artifacts may load from, comma or space separated. Empty means the default list |
 | `SINGLE_USER_MODE` | `false` | One-person instance; needs exactly one `ADMIN_EMAIL`. Only that address signs in: people an artifact is shared with confirm their email by code and get a viewer session, not an account. Off, a confirmed code signs the person in and creates their account if they have none |
 | `OPERATOR_NAME` | empty | Who runs the instance, named in its terms of use and privacy notice. With `OPERATOR_EMAIL`, the instance publishes both pages; without, only the acceptable use policy (right for a personal instance) |
@@ -299,9 +299,10 @@ to turn them on or off. See [ci.md](ci.md).
 
 ## Operating notes
 
-- **Quota.** `MAX_ARTIFACTS_PER_USER` is the default. To change one account, set
-  `users.artifact_limit` with the admin command (`pnpm --filter @plinth/worker admin --help`) or
-  `wrangler d1 execute`.
+- **Quota.** `MAX_ARTIFACTS_PER_USER` and `MAX_STORAGE_BYTES_PER_USER` are the defaults. To change
+  one account, run the admin command's `set-limit <email> <n|default>` (artifacts) and
+  `set-storage-limit <email> <bytes|default>`, which set `users.artifact_limit` and
+  `users.storage_limit_bytes` (`pnpm --filter @plinth/worker admin --help`).
 - **Abuse and usage.** Emails in `ADMIN_EMAIL` see the report queue at `/admin/reports` and can
   take an artifact down. They also see instance totals and 7, 30 or 90-day trends at
   `/admin/stats` (people, artifacts, publishes, storage, shared data, agent connections, open

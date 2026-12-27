@@ -45,6 +45,7 @@
 // description says a publish from code is the whole next version, without page edits.
 // show_artifact (shows an artifact under the call in MCP Apps hosts), its sentence in the
 // instructions and the preview's full screen button changed them again.
+// list_artifacts' limit goes up to 2000 (default 500): its schema and description changed.
 import { describe, expect, it } from "vitest";
 import { PREVIEW_RESOURCE_URI } from "../src/mcp/preview.ts";
 import { agent, mcpClient } from "./helpers.ts";
@@ -105,7 +106,7 @@ describe("MCP surface (golden)", () => {
   it("origin isolation", async () => {
     expect(await surface(OFF)).toEqual({
       names: NAMES,
-      tools: "0f881de63b2abd9b08b3e22e844623d0b809b1e38da7c8a0004068a53fb3964a",
+      tools: "fbaa357ff8e79603dbffcf2a7751892e97f21404813e4ad97da91583617b87d9",
       resources: RESOURCES,
       preview: "86970cd4f2b511fa6d96a9f44ee54a25ba3e3d26f303fc3db16555b9adba8491",
       instructions: INSTRUCTIONS,
@@ -115,7 +116,7 @@ describe("MCP surface (golden)", () => {
   it("opaque isolation", async () => {
     expect(await surface({ ...OFF, CONTENT_ISOLATION: "opaque" })).toEqual({
       names: NAMES,
-      tools: "f48c14ed4389ddb710823f98ac2b6eb3d065b3064f1b0f135fb5677b55d1b7af",
+      tools: "edb1043f3297cb389f8c789b0eee8f3d7aa7cc0a476f45204ea42311e6043e30",
       resources: RESOURCES,
       preview: "ca2fef7357c958f9d3b41340f260ff55eed0173e95303860bac71cc03244c69c",
       instructions: INSTRUCTIONS,
@@ -127,7 +128,7 @@ describe("MCP surface (golden)", () => {
       await surface({ ...OFF, STAGING_CONTENT_FALLBACK: "true", CONTENT_ISOLATION: "opaque" }),
     ).toEqual({
       names: NAMES,
-      tools: "c758f9f8fe33b142057870a07a8fe1912f0d033d27665207f84c839eeffc7946",
+      tools: "8433f41e27ada6e3ab48636a3469c92a6e7770d0d056d7141a036107339ae918",
       resources: RESOURCES,
       preview: "ca2fef7357c958f9d3b41340f260ff55eed0173e95303860bac71cc03244c69c",
       instructions: INSTRUCTIONS,
@@ -137,7 +138,7 @@ describe("MCP surface (golden)", () => {
   it("category sharing on (the default): the share note and the instructions' sentence", async () => {
     expect(await surface()).toEqual({
       names: NAMES,
-      tools: "bcb7ea60000ec5b1e27544b4dff6ac6672dce50f1b6652fd4015eb0cbf83bfab",
+      tools: "1a5e7fda286eb161a7b5c5b39cfc7bbb0d3974ebf1f588c51079af4385397272",
       resources: RESOURCES,
       preview: "86970cd4f2b511fa6d96a9f44ee54a25ba3e3d26f303fc3db16555b9adba8491",
       instructions: "463d5eb9693d6f0c69d94a381db3cd1f55d5690db020e8c3eb43df471a8cff09",

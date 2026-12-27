@@ -240,7 +240,7 @@ describe("Dashboard categories", () => {
     const user = userEvent.setup();
     render(<Dashboard />);
     await screen.findByText("Acme report");
-    expect(calls.some((c) => c.path === "/artifacts?query=Acme")).toBe(true);
+    expect(calls.some((c) => c.path === "/artifacts?limit=2000&query=Acme")).toBe(true);
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Acme");
     expect(categoryTrigger().textContent).toBe("Category: Acme site");
     expect(window.location.search).toBe("?q=Acme&category=Acme%20site");

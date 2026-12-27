@@ -72,7 +72,7 @@ import {
   versionTooLarge,
 } from "./storage.ts";
 import { scheduleThumbnail } from "./thumbnails.ts";
-import { artifactLimitFor, getUserById } from "./users.ts";
+import { artifactLimitFor, getUserById, storageLimitOf } from "./users.ts";
 
 /** What a staged version will become. */
 export type VersionTarget =
@@ -1384,7 +1384,6 @@ async function commitOnce(
   const DB = ctx.env.DB;
   const def = extra.stager.def;
   const artifactId = extra.stager.artifactId;
-  const limit = ctx.config.maxStorageBytesPerUser;
   const manifest = JSON.stringify(staged.entries);
 
   let ownerId: string;
@@ -1403,6 +1402,7 @@ async function commitOnce(
     slug = target.artifact.slug;
     visibility = target.artifact.visibility;
   }
+  const limit = await storageLimitOf(ctx, ownerId);
   let base = target.mode === "publish" ? 0 : (target.baseVersion ?? target.artifact.currentVersion);
   let orphanCleared = false;
 

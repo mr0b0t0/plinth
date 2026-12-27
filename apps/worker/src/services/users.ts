@@ -88,3 +88,12 @@ export async function nameByEmail(d1: D1Database, email: string): Promise<string
 export function artifactLimitFor(config: Config, user: Pick<UserRow, "artifactLimit">): number {
   return user.artifactLimit ?? config.maxArtifactsPerUser;
 }
+
+/** The storage quota of the account that owns the artifact (its own override, or the default). */
+export async function storageLimitOf(
+  ctx: { db: Db; config: Config },
+  ownerId: string,
+): Promise<number> {
+  const user = await getUserById(ctx.db, ownerId);
+  return user?.storageLimitBytes ?? ctx.config.maxStorageBytesPerUser;
+}

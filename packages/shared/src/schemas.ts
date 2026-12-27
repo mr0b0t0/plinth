@@ -330,10 +330,10 @@ export const listArtifactsInput = z.object({
     .number()
     .int()
     .min(0)
-    .max(500)
+    .max(LIMITS.maxArtifactsListed)
     .optional()
     .describe(
-      "At most this many items, most recent first (default and maximum 500). 0 returns no items, only " +
+      "At most this many items, most recent first (default 500, maximum 2000). 0 returns no items, only " +
         "categories: the cheap way to read your category names before you publish.",
     ),
   /** Only artifacts of this type (design_system lists the design systems the caller can use). */

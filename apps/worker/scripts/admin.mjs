@@ -7,6 +7,7 @@
 //
 //   set-limit   Set a user's artifact quota (users.artifact_limit). "default" clears the override,
 //               so MAX_ARTIFACTS_PER_USER applies again.
+//   set-storage-limit  The same for the storage quota in bytes (users.storage_limit_bytes).
 //   --local     The local D1 database that `wrangler dev` uses (.wrangler/state).
 //   --remote    The deployed D1 database (needs `wrangler login` or CLOUDFLARE_API_TOKEN).
 //
@@ -280,7 +281,8 @@ async function main() {
     );
     return 0;
   }
-  if (parsed.command !== "set-limit") return erase(parsed);
+  const storage = parsed.command === "set-storage-limit";
+  if (!storage && parsed.command !== "set-limit") return erase(parsed);
   const r = wrangler(parsed.wranglerArgs);
   const f = failed(r);
   if (f) return f;
@@ -290,8 +292,12 @@ async function main() {
     return 1;
   }
   const what =
-    parsed.limit === null ? "the default (MAX_ARTIFACTS_PER_USER)" : String(parsed.limit);
-  console.log(`Artifact limit for ${parsed.email} set to ${what} (${parsed.target}).`);
+    parsed.limit === null
+      ? `the default (${storage ? "MAX_STORAGE_BYTES_PER_USER" : "MAX_ARTIFACTS_PER_USER"})`
+      : `${parsed.limit}${storage ? " bytes" : ""}`;
+  console.log(
+    `${storage ? "Storage" : "Artifact"} limit for ${parsed.email} set to ${what} (${parsed.target}).`,
+  );
   return 0;
 }
 

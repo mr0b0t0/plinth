@@ -14,6 +14,13 @@ Add a line under **Unreleased** in the pull request that makes a change people w
   such as some versions of Safari, showed "Your access to this artifact expired" however often you
   reloaded. The page now says the browser blocked it and what to do instead.
 
+- **Accounts with more than 100 artifacts list again.** Past 100 artifacts, your own and shared
+  ones together, the dashboard and `list_artifacts` failed. The dashboard now shows up to 2,000
+  instead of the newest 500, and `list_artifacts` takes a `limit` up to 2,000 (500 by default).
+- **A storage limit per account.** Operators can raise or lower one account's storage with
+  `set-storage-limit`, as `set-limit` does for artifacts. Needs migration
+  `0025_user_storage_limit.sql`, which `deploy` applies.
+
 ## 0.10.1 (2026-12-09)
 
 - **Clicking a pinned comment scrolls the page to it.** Pick a thread in the comments panel and
