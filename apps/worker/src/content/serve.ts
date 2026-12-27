@@ -37,6 +37,7 @@ import { injectBridge, serveBridgeScript } from "./bridge.ts";
 import { applyContentHeaders, type ContentCspOptions } from "./csp.ts";
 import { serveDataApi } from "./data-api.ts";
 import { serveEmbedLoader } from "./embedLoader.ts";
+import { noPassHtml } from "./noPassPage.ts";
 import { roomSocketSource, serveRoomUpgrade } from "./room.ts";
 import { serveRuntimeScript } from "./runtime.ts";
 import {
@@ -639,12 +640,16 @@ async function serve(
   const pass = await readContentPass(request, config, artifact);
   if (!pass) {
     // Inside the app's frame the app cannot be framed back (frame-ancestors 'none'): ask for a
-    // reload, which fetches a fresh gate and token.
+    // reload, which fetches a fresh gate and token. The frame gets here through the enter exchange,
+    // which sets the content cookie, so a request without one comes from a browser that refused it
+    // (Safari without partitioned cookies): say that, since a reload would only repeat it.
     if (request.headers.get("sec-fetch-dest") === "iframe") {
-      return text(
-        config,
-        401,
-        "Your access to this artifact expired. Reload the page to continue.",
+      const sent = cookieValues(request.headers.get("cookie"), cookieName).length > 0;
+      const headers = new Headers({ "Content-Type": "text/html; charset=utf-8" });
+      applyContentHeaders(config, headers, { scripts: "none" });
+      return new Response(
+        request.method === "HEAD" ? null : noPassHtml(sent ? "expired" : "blocked"),
+        { status: 401, headers },
       );
     }
     // No valid access: send the browser to the app's gate, which comes back with a fresh token.

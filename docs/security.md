@@ -258,6 +258,11 @@ subdomain, valid 12 hours. `SameSite=None` is needed because the app frames the 
 `Partitioned` (CHIPS) keeps it working in browsers that block third-party cookies and keeps it
 scoped to the app as top-level site.
 
+A browser that blocks third-party cookies and does not support `Partitioned` (Safari before 18.4,
+and from 18.5 until support returned in 26.2) drops the cookie, so it cannot show any artifact. The
+frame then gets a 401 page that says the browser blocked it (`content/noPassPage.ts`); a request
+whose cookie arrived but is no longer valid gets "Your access to this artifact expired" instead.
+
 A token or cookie for artifact A is rejected on artifact B: both carry the artifact id and the
 content host checks it against its own subdomain. Any change to visibility, the password or the
 grants, or a category share change that can take access away, bumps the artifact's access epoch,
