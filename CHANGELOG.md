@@ -10,6 +10,10 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **A blocked cookie is no longer called expired access.** Browsers that refuse partitioned cookies,
+  such as some versions of Safari, showed "Your access to this artifact expired" however often you
+  reloaded. The page now says the browser blocked it and what to do instead.
+
 ## 0.10.1 (2026-12-09)
 
 - **Clicking a pinned comment scrolls the page to it.** Pick a thread in the comments panel and

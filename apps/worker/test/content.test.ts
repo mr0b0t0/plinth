@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { agent, call, contentOrigin, enterContent, json, publish } from "./helpers.ts";
 
@@ -34,6 +35,39 @@ describe("content host basics", () => {
     const res = await call(`${contentOrigin(p.id)}/`);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`http://app.localhost:8787/open/${p.id}?next=%2F`);
+  });
+
+  it("in the app's frame, a missing content cookie says the browser did not send it", async () => {
+    const a = await agent();
+    const { body: p } = await publish(a.auth);
+    const page = `${contentOrigin(p.id)}/`;
+    const frame = { "sec-fetch-dest": "iframe" };
+
+    // No content cookie at all (another cookie on the request changes nothing): blocked.
+    for (const headers of [frame, { ...frame, Cookie: "other=1" }]) {
+      const res = await call(page, { headers });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      expect(res.headers.get("content-security-policy")).toContain("script-src 'none'");
+      expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'self' http");
+      const body = await res.text();
+      expect(body).toContain("Your browser blocked this page");
+      expect(body).not.toContain("expired");
+    }
+    const head = await call(page, { method: "HEAD", headers: frame });
+    expect(head.status).toBe(401);
+    expect(await head.text()).toBe("");
+
+    // A cookie from before an access change did arrive: its access expired.
+    const { cookie } = await enterContent(p.slug);
+    await env.DB.prepare("UPDATE artifacts SET access_epoch = access_epoch + 1 WHERE id = ?1")
+      .bind(p.id)
+      .run();
+    const stale = await call(page, { headers: { ...frame, Cookie: cookie ?? "" } });
+    expect(stale.status).toBe(401);
+    const body = await stale.text();
+    expect(body).toContain("Your access to this artifact expired");
+    expect(body).not.toContain("blocked");
   });
 
   it("a viewer token for artifact A is rejected on artifact B", async () => {
