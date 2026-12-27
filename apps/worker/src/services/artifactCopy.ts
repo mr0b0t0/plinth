@@ -40,6 +40,7 @@ import {
   unservableLegacy,
 } from "./stage.ts";
 import { fileKey, parseManifest } from "./storage.ts";
+import { storageLimitOf } from "./users.ts";
 
 /** Cut to `max` characters (whole code points), trimmed. */
 function cut(text: string, max: number): string {
@@ -102,7 +103,7 @@ export async function copyArtifact(
   const seed = board.length > 0 ? await planSeed(ctx, target.artifactId, p.userId, board) : null;
   // An account already at its quota stages nothing; below it, the stager refuses puts past the
   // room left, so a refused copy never writes more than that (as a bundle upload).
-  const limit = ctx.config.maxStorageBytesPerUser;
+  const limit = await storageLimitOf(ctx, p.userId);
   const used = await storageUsed(ctx, p.userId);
   if (used >= limit) throw storageError(limit, used, version.sizeBytes);
 

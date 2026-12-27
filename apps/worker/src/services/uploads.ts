@@ -59,6 +59,7 @@ import {
   uploadTooSlow,
   type VersionTarget,
 } from "./stage.ts";
+import { storageLimitOf } from "./users.ts";
 
 /** The version-writing functions an upload uses (services/stage.ts). Tests pass their own. */
 export interface StageDeps {
@@ -534,7 +535,7 @@ export async function redeemBundle(
     // An account already at its quota stages nothing; below it, the stager refuses puts past the
     // room left, so an abandoned attempt cannot leave more than that behind.
     const ownerId = target.mode === "update" ? target.artifact.ownerId : ticket.user_id;
-    const storageLimit = w.config.maxStorageBytesPerUser;
+    const storageLimit = await storageLimitOf(ctx, ownerId);
     const used = await storageUsed(ctx, ownerId);
     if (used >= storageLimit) throw storageError(storageLimit, used, 0);
     stager = await deps.openStager(ctx, target, { storageRoom: { limit: storageLimit, used } });

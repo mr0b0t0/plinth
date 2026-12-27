@@ -8,6 +8,8 @@ export const users = sqliteTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   artifactLimit: integer("artifact_limit"),
+  /** migrations/0025: per-user override of MAX_STORAGE_BYTES_PER_USER, in bytes. */
+  storageLimitBytes: integer("storage_limit_bytes"),
   emailVerifiedAt: text("email_verified_at"),
   isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at").notNull(),

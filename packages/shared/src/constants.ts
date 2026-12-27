@@ -254,6 +254,8 @@ export const LIMITS = {
   maxCategoryLength: 60,
   /** Category names list_artifacts and GET /categories return, most-used first. */
   maxCategoriesListed: 500,
+  /** The most artifacts one GET /artifacts or list_artifacts returns; without a limit, 500. */
+  maxArtifactsListed: 2000,
   /** Categories one owner may share (docs/spec.md "Category sharing and personal categories"). */
   maxCategorySharesPerOwner: 100,
   /** Artifacts a portal lists, most recently updated first. */

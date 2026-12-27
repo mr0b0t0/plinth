@@ -710,7 +710,7 @@ The user's artifacts and those shared with them, newest first. Scope `artifacts:
 | --- | --- | --- |
 | `query` | string, optional | Filters by title |
 | `category` | string, optional | Only your own artifacts in this category, matched ignoring case, spaces, `-` and `_` |
-| `limit` | integer 0-500, optional | At most this many items, newest first (default 500). `0` returns no items, only `categories`: the cheap read before you publish |
+| `limit` | integer 0-2000, optional | At most this many items, newest first (default 500). `0` returns no items, only `categories`: the cheap read before you publish |
 | `type` | `html` \| `doc` \| `slides` \| `design_system`, optional | Only artifacts of this type: `design_system` lists the design systems you can build with |
 
 ```json

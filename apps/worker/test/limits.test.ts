@@ -71,6 +71,41 @@ describe("limits", () => {
     ).rejects.toMatchObject({ code: "quota_exceeded", details: { limit: 1 } });
   });
 
+  it("lists every artifact of an account that owns a thousand", async () => {
+    const a = await agent();
+    const now = new Date().toISOString();
+    // One statement: a thousand publishes would only slow the test down.
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+       INSERT INTO artifacts (id, owner_id, slug, title, current_version, visibility,
+         access_epoch, created_at, updated_at)
+       SELECT printf('bulk%016d', i), ?1, printf('bulk-%d-%s', i, ?1), printf('Bulk %d', i), 1,
+         'allowlist', 1, ?2, ?2 FROM n`,
+    )
+      .bind(a.user.id, now)
+      .run();
+    const res = await call("/api/v1/artifacts?limit=2000", { headers: a.auth });
+    expect(res.status).toBe(200);
+    expect((await json(res)).items).toHaveLength(1000);
+    // Without a limit, the newest 500 (what an agent's list_artifacts returns).
+    const page = await json(await call("/api/v1/artifacts", { headers: a.auth }));
+    expect(page.items).toHaveLength(500);
+    const stats = await call("/api/v1/stats/artifacts", { headers: a.auth });
+    expect(stats.status).toBe(200);
+  });
+
+  it("a user's storage override replaces MAX_STORAGE_BYTES_PER_USER for that user only", async () => {
+    const roomy = await createUser();
+    const other = await createUser();
+    await db().update(users).set({ storageLimitBytes: 10_000 }).where(eq(users.id, roomy.id)).run();
+    const big = { title: "big", html: "x".repeat(3_000), visibility: "unlisted" } as const;
+    const cap = { maxStorageBytesPerUser: 2_000 };
+    await publishArtifact(ctxFor(userPrincipal(roomy), cap), big);
+    await expect(publishArtifact(ctxFor(userPrincipal(other), cap), big)).rejects.toMatchObject({
+      code: "quota_exceeded",
+    });
+  });
+
   it("public visibility: allowed for a verified, old-enough account; refused for a new one", async () => {
     const old = await createUser();
     const long = new Date(Date.now() - 10 * 24 * 3600 * 1000).toISOString();

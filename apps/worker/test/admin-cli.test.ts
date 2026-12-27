@@ -10,11 +10,13 @@ import {
   parseArgs,
   resultSets,
   setLimitSql,
+  setStorageLimitSql,
   UsageError,
   userKeysSql,
   validateArtifactRef,
   validateEmail,
   validateLimit,
+  validateStorageLimit,
 } from "../scripts/admin-lib.mjs";
 import { accessGrants, artifacts, comments, users, versions } from "../src/db/schema.ts";
 import { nowIso } from "../src/lib/time.ts";
@@ -44,6 +46,24 @@ describe("admin CLI: set-limit", () => {
     expect(d.sql).toContain("artifact_limit = NULL");
     expect(d.wranglerArgs.slice(-2)).toEqual(["--env", "staging"]);
     expect(parseArgs([])).toEqual({ help: true });
+  });
+
+  it("set-storage-limit sets the user's storage override in bytes", async () => {
+    const r = parseArgs(["set-storage-limit", "a@b.co", "10737418240", "--remote"]);
+    if (r.help || r.command !== "set-storage-limit") throw new Error("unexpected parse");
+    expect(r.sql).toBe(
+      "UPDATE users SET storage_limit_bytes = 10737418240 WHERE email = 'a@b.co' RETURNING email",
+    );
+    for (const bad of ["10GB", "-1", "1.5", "1e9", "", "1; DROP TABLE users"]) {
+      expect(() => validateStorageLimit(bad), bad).toThrow(UsageError);
+    }
+    const a = await agent();
+    const read = async () =>
+      (await db().select().from(users).where(eq(users.id, a.user.id)).get())?.storageLimitBytes;
+    await env.DB.prepare(setStorageLimitSql(a.user.email, 10_737_418_240)).run();
+    expect(await read()).toBe(10_737_418_240);
+    await env.DB.prepare(setStorageLimitSql(a.user.email, validateStorageLimit("default"))).run();
+    expect(await read()).toBeNull();
   });
 
   it("refuses anything that is not a plain email or whole number", () => {

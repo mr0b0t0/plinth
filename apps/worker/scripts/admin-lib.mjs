@@ -7,6 +7,8 @@
 
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const LIMIT_RE = /^(0|[1-9][0-9]{0,8})$/;
+// Up to 999,999,999,999 bytes (about 1 TB).
+const BYTES_RE = /^(0|[1-9][0-9]{0,11})$/;
 const ENV_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const REF_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const BUCKET_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
@@ -46,6 +48,10 @@ export const USAGE = `Usage: pnpm --filter @plinth/worker admin -- <command> [op
 Commands:
   set-limit <email> <n|default>   Set a user's artifact quota (users.artifact_limit).
                                   "default" clears the override (MAX_ARTIFACTS_PER_USER applies).
+  set-storage-limit <email> <bytes|default>
+                                  Set a user's storage quota (users.storage_limit_bytes), e.g.
+                                  10737418240 for 10 GiB. "default" clears the override
+                                  (MAX_STORAGE_BYTES_PER_USER applies).
   erase-user <email>              Erase a person for good (a privacy request): their account,
                                   every artifact they own with all versions and stored files,
                                   their comments, connections and sessions, sharing entries for
@@ -102,6 +108,24 @@ export function validateLimit(raw) {
     );
   }
   return Number(s);
+}
+
+/** A whole number of bytes, or null for "default". Throws UsageError otherwise. */
+export function validateStorageLimit(raw) {
+  const s = String(raw ?? "").trim();
+  if (s.toLowerCase() === "default") return null;
+  if (!BYTES_RE.test(s)) {
+    throw new UsageError(
+      `Storage limit must be a whole number of bytes (0-999999999999) or "default", got ${JSON.stringify(s)}`,
+    );
+  }
+  return Number(s);
+}
+
+/** The SQL for set-storage-limit, as setLimitSql. */
+export function setStorageLimitSql(email, limit) {
+  const value = limit === null ? "NULL" : String(limit);
+  return `UPDATE users SET storage_limit_bytes = ${value} WHERE email = '${email}' RETURNING email`;
 }
 
 /**
@@ -262,14 +286,17 @@ export function parseArgs(argv) {
       ],
     };
   }
-  if (command !== "set-limit") {
+  if (command !== "set-limit" && command !== "set-storage-limit") {
     throw new UsageError(`Unknown command ${JSON.stringify(command ?? "")}`);
   }
-  if (rest.length !== 2) throw new UsageError("set-limit needs <email> and <n|default>");
+  const storage = command === "set-storage-limit";
+  if (rest.length !== 2) {
+    throw new UsageError(`${command} needs <email> and <${storage ? "bytes" : "n"}|default>`);
+  }
   if (!target) throw new UsageError("Pass --local or --remote to choose the database");
   const email = validateEmail(rest[0]);
-  const limit = validateLimit(rest[1]);
-  const sql = setLimitSql(email, limit);
+  const limit = storage ? validateStorageLimit(rest[1]) : validateLimit(rest[1]);
+  const sql = storage ? setStorageLimitSql(email, limit) : setLimitSql(email, limit);
   const wranglerArgs = ["d1", "execute", "DB", `--${target}`, "--json", "--command", sql];
   if (env) wranglerArgs.push("--env", env);
   if (config) wranglerArgs.push("--config", config);

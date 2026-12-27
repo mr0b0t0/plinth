@@ -16,8 +16,9 @@ import {
   RATE_LIMITS,
   TTL,
 } from "@plinth/shared";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { countSignInGuess, maySignIn } from "../auth/login.ts";
+import { inIds } from "../db/ids.ts";
 import { type ArtifactRow, artifacts, type UserRow, users } from "../db/schema.ts";
 import { createEmailAdapter } from "../email/index.ts";
 import { oneLine } from "../email/templates.ts";
@@ -101,7 +102,7 @@ async function portalRows(ctx: Ctx, share: ShareSql): Promise<ArtifactRow[]> {
     .select()
     .from(artifacts)
     .where(
-      inArray(
+      inIds(
         artifacts.id,
         results.map((r) => r.id),
       ),

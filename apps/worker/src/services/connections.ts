@@ -9,8 +9,9 @@ import {
   DEFAULT_SCOPES,
   type Scope,
 } from "@plinth/shared";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { TOKEN_PREFIX } from "../auth/principal.ts";
+import { inIds } from "../db/ids.ts";
 import { agentConnections, artifacts, type ConnectionRow, oauthGrants } from "../db/schema.ts";
 import { hashToken, newId, newToken } from "../lib/crypto.ts";
 import { ApiError, notFound } from "../lib/errors.ts";
@@ -55,7 +56,7 @@ async function boundArtifactInfo(
   const out = new Map<string, NonNullable<ConnectionInfo["artifact"]>>();
   if (ids.length === 0) return out;
   // Deleted rows included: factsOf marks them deleted, and decide answers not_found.
-  const found = await ctx.db.select().from(artifacts).where(inArray(artifacts.id, ids)).all();
+  const found = await ctx.db.select().from(artifacts).where(inIds(artifacts.id, ids)).all();
   const byId = new Map(found.map((a) => [a.id, a]));
   for (const id of ids) {
     const a = byId.get(id);

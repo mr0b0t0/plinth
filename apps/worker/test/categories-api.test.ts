@@ -297,7 +297,7 @@ describe("list_artifacts limit", () => {
     expect((await json(await call("/api/v1/artifacts", { headers: o.auth }))).items).toHaveLength(
       3,
     );
-    for (const bad of ["-1", "501", "x", "1.5"]) {
+    for (const bad of ["-1", "2001", "x", "1.5"]) {
       const r = await call(`/api/v1/artifacts?limit=${bad}`, { headers: o.auth });
       expect(r.status, bad).toBe(400);
     }

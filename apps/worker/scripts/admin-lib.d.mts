@@ -12,11 +12,13 @@ export declare function parseResultSets(stdout: string): Record<string, unknown>
 export declare function validateEmail(raw: unknown): string;
 export declare function validateLimit(raw: unknown): number | null;
 export declare function setLimitSql(email: string, limit: number | null): string;
+export declare function validateStorageLimit(raw: unknown): number | null;
+export declare function setStorageLimitSql(email: string, limit: number | null): string;
 export declare function parseArgs(argv: string[]):
   | { help: true }
   | {
       help: false;
-      command: "set-limit";
+      command: "set-limit" | "set-storage-limit";
       email: string;
       limit: number | null;
       target: "local" | "remote";

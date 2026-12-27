@@ -23,6 +23,7 @@ import {
   type CategoryCount,
   type CategoryShareSummary,
   categoryKey,
+  LIMITS,
 } from "@plinth/shared";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import "../components/account/account.css";
@@ -286,7 +287,10 @@ export default function Dashboard() {
     const ctrl = new AbortController();
     inFlightRef.current = true;
     if (!quiet) setBusy(true);
-    const path = settled ? `${API.artifacts}?query=${encodeURIComponent(settled)}` : API.artifacts;
+    // Everything the person has, not the endpoint's default page: there is no next page to load.
+    const params = new URLSearchParams({ limit: String(LIMITS.maxArtifactsListed) });
+    if (settled) params.set("query", settled);
+    const path = `${API.artifacts}?${params}`;
     api<ArtifactList>(path, { signal: ctrl.signal })
       .then((res) => {
         setList({
