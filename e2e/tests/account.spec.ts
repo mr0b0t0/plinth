@@ -306,6 +306,16 @@ test("dashboard, tokens, MCP publishing, search, settings and revocation", async
   await page.getByRole("button", { name: "Delete artifact" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm.getByRole("button", { name: "Delete artifact" })).toBeDisabled();
+  if (test.info().project.name === "mobile") {
+    await expect
+      .poll(() => confirm.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBe(page.viewportSize()?.height);
+    const widths = await confirm
+      .locator(".pl-dialog__footer button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
+    expect(widths).toHaveLength(2);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+  }
   await confirm.getByLabel("Type the title to confirm").fill("Quarterly revenue");
   await expect(confirm.getByRole("button", { name: "Delete artifact" })).toBeDisabled();
   await confirm.getByLabel("Type the title to confirm").fill("Quarterly revenue, final");

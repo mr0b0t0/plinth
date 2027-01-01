@@ -10,6 +10,9 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 
 ## Unreleased
 
+- **Dialogs sit flush with the bottom of the screen on phones.** The buttons in the footer
+  share the available width equally and sit above the home indicator.
+
 - **A blocked cookie is no longer called expired access.** Browsers that refuse partitioned cookies,
   such as some versions of Safari, showed "Your access to this artifact expired" however often you
   reloaded. The page now says the browser blocked it and what to do instead.

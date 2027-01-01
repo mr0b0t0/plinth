@@ -79,13 +79,17 @@
 @media (max-width: 30rem) {
   .pl-dialog-root {
     align-items: end;
-    padding: var(--space-2);
+    padding: 0;
   }
   .pl-dialog {
+    max-width: none;
     padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
   .pl-dialog__footer > * {
-    flex: 1 1 auto;
+    flex: 1 1 0;
   }
 }
 
