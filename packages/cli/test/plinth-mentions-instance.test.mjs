@@ -4,7 +4,7 @@
 // folder for the monitor (`watch`) and the watch-mentions skill's commands. Plain node:test.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -75,6 +75,18 @@ describe("mention watcher instance", () => {
     // Shown quoted and cut short: it is the user's own setting, printed into the session.
     const long = `https://plinth.example/${"a".repeat(500)}`;
     assert.ok(instanceProblem(long).length < 600);
+  });
+
+  it("runs the watcher from a plugin directory with spaces and non-ASCII text", () => {
+    const plugin = dataDir("Plinth 플러그인");
+    cpSync(path.dirname(SCRIPT), plugin, { recursive: true });
+    const script = path.join(plugin, path.basename(SCRIPT));
+    const result = spawnSync(process.execPath, [script, "status"], {
+      encoding: "utf8",
+      env: { XDG_CONFIG_HOME: dataDir("empty"), PLINTH_URL: "https://plinth.example" },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Not connected to https:\/\/plinth\.example\./);
   });
 
   it("prints the problem from the SessionStart hook, without failing it", () => {

@@ -44,6 +44,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { configDir, createOAuth, hostKey, normalizeOrigin } from "./plinth-oauth.mjs";
 import {
   apiClient,
@@ -551,7 +552,7 @@ async function main() {
   process.exitCode = 2;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     console.error(`plinth-mentions: ${e instanceof Error ? e.message : e}`);
     process.exitCode = 1;

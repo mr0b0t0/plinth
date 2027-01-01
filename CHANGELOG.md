@@ -20,6 +20,8 @@ Add a line under **Unreleased** in the pull request that makes a change people w
 - **A storage limit per account.** Operators can raise or lower one account's storage with
   `set-storage-limit`, as `set-limit` does for artifacts. Needs migration
   `0025_user_storage_limit.sql`, which `deploy` applies.
+- **Mention hooks run from plugin paths with spaces or non-ASCII characters.** The watcher used
+  to exit silently, so agents could miss requests.
 
 ## 0.10.1 (2026-12-09)
 
